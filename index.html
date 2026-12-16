@@ -300,7 +300,7 @@ async function discordLogin() {
   const { error } = await supabaseClient.auth.signInWithOAuth({
     provider: "discord",
     options: {
-      redirectTo: window.location.origin
+      redirectTo: "https://vortex-sky-x-boss-timers2.vercel.app"
     }
   });
 
