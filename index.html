@@ -35,6 +35,11 @@ footer{text-align:center;color:var(--muted);padding:25px}
 <header>
 <h1>VORTEX SKY X</h1>
 <p>Twelve Sky 1 Boss Timers & Faction Tracker</p>
+<div style="margin-top:15px">
+<button onclick="discordLogin()">Login with Discord</button>
+<button onclick="logout()" id="logoutBtn" style="display:none">Logout</button>
+<span id="loginStatus">Not logged in</span>
+</div>
 </header>
 <nav>
 <button onclick="tab('bosses')">Boss Timers</button>
@@ -252,7 +257,63 @@ function init(){
  document.getElementById("zone").value=localStorage.getItem("vortexZone")||"UTC";
  updateTargets();renderBosses();renderStones();renderBoard();
 }
-init();
+const SUPABASE_URL = "https://wqiqpubxusuamdjhxsta.supabase.co";
+const SUPABASE_KEY = "sb_publishable_6aG5ls6kWVXytCQYZgSE3A_umAtxtOW";
+
+let supabaseClient = null;
+
+(async function connectSupabase() {
+  try {
+    const { createClient } = await import(
+      "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"
+    );
+
+    supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const { data } = await supabaseClient.auth.getSession();
+    updateLogin(data.session);
+
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+      updateLogin(session);
+    });
+  } catch (error) {
+    console.error("Supabase connection:", error);
+    document.getElementById("loginStatus").textContent =
+      "Connection error";
+  }
+})();
+
+function updateLogin(session) {
+  document.getElementById("loginStatus").textContent =
+    session ? "Logged in" : "Not logged in";
+
+  document.getElementById("logoutBtn").style.display =
+    session ? "inline-block" : "none";
+}
+
+async function discordLogin() {
+  if (!supabaseClient) {
+    alert("Supabase is still connecting. Please try again.");
+    return;
+  }
+
+  const { error } = await supabaseClient.auth.signInWithOAuth({
+    provider: "discord",
+    options: {
+      redirectTo: window.location.origin
+    }
+  });
+
+  if (error) alert(error.message);
+}
+
+async function logout() {
+  if (!supabaseClient) return;
+
+  const { error } = await supabaseClient.auth.signOut();
+  if (error) alert(error.message);
+}
+ init();
 </script>
 </body>
 </html>
