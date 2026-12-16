@@ -345,9 +345,31 @@ mapSelect.innerHTML = '<option>All</option>';
   });
 const { data: killData, error: killError } = await supabaseClient
   .from("boss_kills")
-  .select("id,boss_id,player_id,killed_at")
+  .select(`
+    id,
+    boss_id,
+    player_id,
+    killed_at,
+    bosses(name, faction),
+    profiles(display_name, discord_username)
+  `)
   .order("killed_at", { ascending: false });
 
+if (killError) {
+  console.error("Kill history loading error:", killError.message);
+} else {
+  kills = (killData || []).map(k => ({
+    type: "boss",
+    id: k.boss_id,
+    time: new Date(k.killed_at).getTime(),
+    playerId: k.player_id,
+    player: k.profiles?.display_name ||
+            k.profiles?.discord_username ||
+            "Unknown player",
+    faction: k.bosses?.faction || "Unknown",
+    bossName: k.bosses?.name || "Unknown boss"
+  }));
+}
 if (killError) {
   console.error("Kill history loading error:", killError.message);
 } else {
