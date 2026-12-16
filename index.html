@@ -343,7 +343,21 @@ mapSelect.innerHTML = '<option>All</option>';
     option.textContent = m;
     mapSelect.appendChild(option);
   });
+const { data: killData, error: killError } = await supabaseClient
+  .from("boss_kills")
+  .select("id,boss_id,player_id,killed_at")
+  .order("killed_at", { ascending: false });
 
+if (killError) {
+  console.error("Kill history loading error:", killError.message);
+} else {
+  kills = (killData || []).map(k => ({
+    type: "boss",
+    id: k.boss_id,
+    time: new Date(k.killed_at).getTime(),
+    playerId: k.player_id
+  }));
+}
 renderBosses();
 
 document.getElementById("loginStatus").textContent =
