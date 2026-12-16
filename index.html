@@ -260,7 +260,22 @@ function init(){
 const SUPABASE_URL = "https://wqiqpubxusuamdjhxsta.supabase.co";
 const SUPABASE_KEY = "sb_publishable_6aG5ls6kWVXytCQYZgSE3A_umAtxtOW";
 
-let supabaseClient = null;
+async function loadBossRecords() {
+  const { data, error } = await supabaseClient
+    .from("bosses")
+    .select("id,name,faction,map_name,spawn_number,respawn_min_minutes,respawn_max_minutes");
+
+  if (error) {
+    console.error("Boss loading error:", error.message);
+    document.getElementById("loginStatus").textContent =
+      "Boss loading error: " + error.message;
+    return;
+  }
+
+  console.log("Boss records loaded:", data);
+  document.getElementById("loginStatus").textContent =
+    "Logged in • " + data.length + " boss spawns loaded";
+}let supabaseClient = null;
 
 (async function connectSupabase() {
   try {
