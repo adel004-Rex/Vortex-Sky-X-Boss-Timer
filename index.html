@@ -370,16 +370,6 @@ if (killError) {
     bossName: k.bosses?.name || "Unknown boss"
   }));
 }
-if (killError) {
-  console.error("Kill history loading error:", killError.message);
-} else {
-  kills = (killData || []).map(k => ({
-    type: "boss",
-    id: k.boss_id,
-    time: new Date(k.killed_at).getTime(),
-    playerId: k.player_id
-  }));
-}
 renderBosses();
 
 document.getElementById("loginStatus").textContent =
