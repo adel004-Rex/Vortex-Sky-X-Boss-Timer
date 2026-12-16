@@ -215,23 +215,72 @@ function updateTargets(){
  let names=type==="stone"?stones:[...new Set(bosses.map(b=>b.name))];
  names.forEach(n=>{let o=document.createElement("option");o.value=n;o.textContent=n;target.appendChild(o)});
 }
-function reportKill(){
- let type=document.getElementById("targetType").value;
- let name=document.getElementById("target").value;
- let player=document.getElementById("player").value.trim();
- if(!player){alert("Enter your in-game player name.");return}
- let time=Date.now();
- if(type==="stone"){
-  stoneKills[name]=time;
- }else{
-  let faction=document.getElementById("reportFaction").value;
-  let options=bosses.filter(b=>b.name===name&&(b.faction==="Shared"||b.faction===faction));
-  if(!options.length){alert("No matching spawn found.");return}
-  let chosen=options.find(b=>!kills.some(k=>k.type==="boss"&&k.id===b.id))||options[0];
-  kills.push({type:"boss",id:chosen.id,name,player,faction,time});
- }
- document.getElementById("reportMessage").textContent="Preview report recorded on this device only. It is not shared with other players yet.";
- renderBosses();renderStones();renderBoard();
+ async function reportKill(){
+  if (!supabaseClient) {
+    alert("Database is still connecting.");
+    return;
+  }
+
+  const { data: authData } = await supabaseClient.auth.getUser();
+  const user = authData.user;
+
+  if (!user) {
+    alert("Please log in with Discord first.");
+    return;
+  }
+
+  const { data: profile, error: profileError } =
+    await supabaseClient
+      .from("profiles")
+      .select("guild_verified, display_name")
+      .eq("id", user.id)
+      .single();
+
+  if (profileError || !profile || !profile.guild_verified) {
+    alert("Your Discord account must be guild verified.");
+    return;
+  }
+
+  const type = document.getElementById("targetType").value;
+  const name = document.getElementById("target").value;
+
+  if (type === "stone") {
+    alert("Faction stone reporting will be connected separately.");
+    return;
+  }
+
+  const faction = document.getElementById("reportFaction").value;
+
+  const options = bosses.filter(b =>
+    b.name === name &&
+    (b.faction === "Shared" || b.faction === faction)
+  );
+
+  if (!options.length) {
+    alert("No matching boss spawn found.");
+    return;
+  }
+
+  const chosen = options.find(b =>
+    !kills.some(k => k.id === b.id)
+  ) || options[0];
+
+  const { error } = await supabaseClient
+    .from("boss_kills")
+    .insert({
+      boss_id: chosen.id,
+      player_id: user.id
+    });
+
+  if (error) {
+    alert("Report failed: " + error.message);
+    return;
+  }
+
+  document.getElementById("reportMessage").textContent =
+    "Kill report successfully shared with the database!";
+
+  await loadBossRecords();
 }
 function renderBoard(){
  let type=document.getElementById("boardType").value;
