@@ -287,7 +287,9 @@ async function loadBossRecords() {
 
     const { data } = await supabaseClient.auth.getSession();
     updateLogin(data.session);
-
+if (data.session) {
+  await loadBossRecords();
+}
     supabaseClient.auth.onAuthStateChange((_event, session) => {
       updateLogin(session);
     });
