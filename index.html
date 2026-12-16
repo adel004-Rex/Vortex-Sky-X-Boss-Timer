@@ -314,8 +314,12 @@ if (data.session) {
   await loadBossRecords();
 }
     supabaseClient.auth.onAuthStateChange((_event, session) => {
-      updateLogin(session);
-    });
+  updateLogin(session);
+
+  if (session) {
+    loadBossRecords();
+  }
+});
   } catch (error) {
     console.error("Supabase connection:", error);
     document.getElementById("loginStatus").textContent =
