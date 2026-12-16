@@ -157,7 +157,7 @@ const entries=[
 ["Glorious Kamikaze","Colgu","Guanyin",1],
 ["Glorious Kamikaze","Colgu","Jinong",1]
 ];
-const bosses=[];
+let bosses=[];
 entries.forEach(([name,map,faction,count])=>{
  for(let i=1;i<=count;i++)bosses.push({id:bosses.length,name,map,faction,spawn:i});
 });
@@ -272,9 +272,32 @@ async function loadBossRecords() {
     return;
   }
 
-  console.log("Boss records loaded:", data);
-  document.getElementById("loginStatus").textContent =
-    "Logged in • " + data.length + " boss spawns loaded";
+  bosses = data.map(b => ({
+  id: b.id,
+  name: b.name,
+  map: b.map_name,
+  faction: b.faction,
+  spawn: b.spawn_number,
+  min: b.respawn_min_minutes,
+  max: b.respawn_max_minutes
+}));
+
+const mapSelect = document.getElementById("map");
+mapSelect.innerHTML = '<option>All</option>';
+
+[...new Set(bosses.map(b => b.map))]
+  .sort()
+  .forEach(m => {
+    const option = document.createElement("option");
+    option.value = m;
+    option.textContent = m;
+    mapSelect.appendChild(option);
+  });
+
+renderBosses();
+
+document.getElementById("loginStatus").textContent =
+  "Logged in • " + data.length + " boss spawns loaded";
 }let supabaseClient = null;
 
 (async function connectSupabase() {
