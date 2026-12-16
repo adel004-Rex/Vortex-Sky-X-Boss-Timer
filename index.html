@@ -1,59 +1,258 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vortex Sky X - Boss Timer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vortex Sky X - Twelve Sky 1</title>
 <style>
+:root{--bg:#10131d;--panel:#1b2130;--panel2:#252d40;--gold:#e5bd67;--text:#f4f2eb;--muted:#aab2c2;--line:#343e52}
 *{box-sizing:border-box}
-body{margin:0;background:#0b1020;color:#edf3ff;font-family:Arial,sans-serif;padding:25px}
-main{max-width:900px;margin:auto}
-header{padding:25px 0}
-h1{font-size:36px;color:#65d6ff;margin-bottom:5px}
-p{color:#aab8d0;line-height:1.6}
-.hero,.card{background:#17243b;border:1px solid #30415e;border-radius:16px;padding:24px;margin:15px 0}
-h2{color:#65d6ff}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.status{color:#75e5a5}
-footer{text-align:center;color:#71809a;margin-top:35px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{text-align:center;padding:27px 12px;background:linear-gradient(135deg,#26334d,#111522);border-bottom:2px solid var(--gold)}
+h1,h2,h3{color:var(--gold)}
+h1{margin:0}
+header p,.muted{color:var(--muted)}
+nav{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;padding:12px;background:#151a27;position:sticky;top:0;z-index:2}
+button{cursor:pointer;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:10px 13px}
+button:hover{border-color:var(--gold)}
+main{max-width:1100px;margin:auto;padding:16px}
+section{display:none}
+section.active{display:block}
+.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:15px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:10px}
+label{display:block;color:var(--muted);font-size:13px;margin-top:8px}
+input,select{width:100%;padding:10px;background:#111725;color:white;border:1px solid var(--line);border-radius:7px;margin:5px 0}
+.tag{display:inline-block;background:#303b52;padding:4px 8px;border-radius:15px;font-size:12px;margin:3px}
+.small{font-size:13px}
+.timer{color:var(--gold);font-weight:bold}
+.notice{background:#252a36;border-left:3px solid var(--gold);padding:12px;color:var(--muted);border-radius:5px}
+.stat{font-size:25px;color:var(--gold);font-weight:bold}
+footer{text-align:center;color:var(--muted);padding:25px}
 </style>
 </head>
 <body>
-<main>
 <header>
 <h1>VORTEX SKY X</h1>
-<p>Community Boss Timer & Tracker</p>
+<p>Twelve Sky 1 Boss Timers & Faction Tracker</p>
 </header>
+<nav>
+<button onclick="tab('bosses')">Boss Timers</button>
+<button onclick="tab('stones')">Faction Stones</button>
+<button onclick="tab('boards')">Leaderboards</button>
+<button onclick="tab('reports')">Report a Kill</button>
+<button onclick="tab('admin')">Admin Settings</button>
+</nav>
+<main>
 
-<section class="hero">
-<h2>Welcome, Hunters!</h2>
-<p>Your central place for boss respawn tracking, kill reports, and community activity.</p>
-<p class="status">● Website online</p>
-</section>
-
-<div class="grid">
-<section class="card">
+<section id="bosses" class="active">
 <h2>Boss Timers</h2>
-<p>Shared boss respawn countdowns will appear here.</p>
-</section>
-
-<section class="card">
-<h2>Report a Kill</h2>
-<p>Players will be able to submit boss kills and update shared timers.</p>
-</section>
-
-<section class="card">
-<h2>Leaderboard</h2>
-<p>Community player rankings and kill history will appear here.</p>
-</section>
-
-<section class="card">
-<h2>Discord Login</h2>
-<p>Discord account connection and player registration will be added here.</p>
-</section>
+<div class="grid">
+<div class="panel"><div class="stat">39</div>Individual spawn entries</div>
+<div class="panel"><div class="stat">16</div>Boss types</div>
+<div class="panel"><div class="stat">11</div>Maps / locations</div>
 </div>
+<div class="grid">
+<div><label>Search boss or map</label><input id="search" oninput="renderBosses()" placeholder="Search..."></div>
+<div><label>Faction</label><select id="faction" onchange="renderBosses()"><option>All</option><option>Shared</option><option>Fujin</option><option>Guanyin</option><option>Jinong</option></select></div>
+<div><label>Map</label><select id="map" onchange="renderBosses()"><option>All</option></select></div>
+</div>
+<div id="bossList" class="grid"></div>
+<div class="notice">Most bosses: randomized 3–5 hours after defeat. Dark Azrael: randomized 1 hour 30 minutes–4 hours. Insane Kaiser: 3–5 hours.</div>
+</section>
 
-<footer>Vortex Sky X • Community Boss Tracker</footer>
+<section id="stones">
+<h2>Faction Stones</h2>
+<p class="muted">All four stones have shared timers across Fujin, Guanyin, and Jinong. Stone locations are not tracked.</p>
+<div id="stoneList" class="grid"></div>
+<div class="notice">Each stone has a fixed 3-hour respawn timer after defeat.</div>
+</section>
+
+<section id="boards">
+<h2>Leaderboards</h2>
+<div class="panel">
+<label>Leaderboard</label>
+<select id="boardType" onchange="renderBoard()"><option value="daily">Daily</option><option value="alltime">All-Time</option></select>
+<label>Faction</label>
+<select id="boardFaction" onchange="renderBoard()"><option>All</option><option>Fujin</option><option>Guanyin</option><option>Jinong</option></select>
+<div id="boardResults" class="muted">No kill reports recorded yet.</div>
+</div>
+<div class="notice">Daily rankings reset at midnight server time. All-time rankings never reset. Kill history must be retained when daily scores reset.</div>
+</section>
+
+<section id="reports">
+<h2>Report a Kill</h2>
+<div class="panel">
+<p class="muted">Record a defeat to preview the respawn window. Shared reporting will be enabled after the database connection is completed.</p>
+<label>Target type</label>
+<select id="targetType" onchange="updateTargets()"><option value="boss">Boss</option><option value="stone">Faction Stone</option></select>
+<label>Boss or Stone</label><select id="target"></select>
+<label>Faction</label><select id="reportFaction"><option>Fujin</option><option>Guanyin</option><option>Jinong</option></select>
+<label>In-game player name</label><input id="player" placeholder="Player name">
+<button onclick="reportKill()">Record Preview Kill</button>
+<p id="reportMessage" class="muted small"></p>
+</div>
+</section>
+
+<section id="admin">
+<h2>Admin Settings</h2>
+<div class="panel">
+<h3>Daily Reset Time Zone</h3>
+<p class="muted">The actual game server time zone is not yet confirmed. Select it when verified.</p>
+<label>Server time zone</label>
+<select id="zone">
+<option value="UTC">UTC - Unconfirmed</option>
+<option value="Europe/Berlin">Europe/Berlin</option>
+<option value="Europe/London">Europe/London</option>
+<option value="Europe/Paris">Europe/Paris</option>
+<option value="Europe/Helsinki">Europe/Helsinki</option>
+<option value="Europe/Rome">Europe/Rome</option>
+<option value="Europe/Istanbul">Europe/Istanbul</option>
+</select>
+<p class="muted small">Europe-based time zones automatically account for daylight saving changes.</p>
+<button onclick="saveZone()">Save Preview Setting</button>
+<p id="zoneMessage" class="small muted"></p>
+</div>
+<div class="panel">
+<h3>Database Connection</h3>
+<p class="muted">Supabase still needs to be connected for shared timers, account login, verified reports, admin controls, and permanent leaderboard records.</p>
+</div>
+</section>
 </main>
+<footer>Vortex Sky X • Twelve Sky 1</footer>
+
+<script>
+const entries=[
+["Giant Sword Master","Beoho","Shared",3],
+["Giant Sword Master","Jijeng","Shared",1],
+["Mad Titan Bell","Owagi","Shared",1],
+["Elephant Hammer Soldier","Homungwan","Shared",2],
+["Elephant Hammer Titan","Homungwan","Shared",1],
+["Half Bodied Azrael","Chonsan","Shared",2],
+["Half Bodied Azrael","Chanma","Shared",1],
+["Dark Azrael","Chonsan","Shared",1],
+["Mad Sky King","Hanchorak","Shared",2],
+["Lord of Hell","Hanchorak","Shared",1],
+["Black Monster King","Hogenye","Fujin",1],
+["Black Monster King","Hogenye","Guanyin",1],
+["Black Monster King","Hogenye","Jinong",1],
+["Behemoth","Hogenye","Fujin",1],
+["Behemoth","Hogenye","Guanyin",1],
+["Behemoth","Hogenye","Jinong",1],
+["Insane Kaiser","Andown Floor 1","Fujin",2],
+["Insane Kaiser","Andown Floor 1","Guanyin",2],
+["Insane Kaiser","Andown Floor 1","Jinong",2],
+["Ghost Kaiser","Andown Floor 2","Fujin",1],
+["Ghost Kaiser","Andown Floor 2","Guanyin",1],
+["Ghost Kaiser","Andown Floor 2","Jinong",1],
+["Honma Advanced Disciple","Colgu","Fujin",2],
+["Honma Advanced Disciple","Colgu","Guanyin",2],
+["Honma Advanced Disciple","Colgu","Jinong",2],
+["Glorious Kamikaze","Colgu","Fujin",1],
+["Glorious Kamikaze","Colgu","Guanyin",1],
+["Glorious Kamikaze","Colgu","Jinong",1]
+];
+const bosses=[];
+entries.forEach(([name,map,faction,count])=>{
+ for(let i=1;i<=count;i++)bosses.push({id:bosses.length,name,map,faction,spawn:i});
+});
+const stones=["Y Stone","Fujin Stone","Guanyin Stone","Jinong Stone"];
+let kills=[];
+let stoneKills={};
+function tab(id){
+ document.querySelectorAll("main section").forEach(x=>x.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ if(id==="boards")renderBoard();
+}
+function windowFor(name){
+ if(name==="Dark Azrael")return [90,240];
+ return [180,300];
+}
+function renderBosses(){
+ let q=document.getElementById("search").value.toLowerCase();
+ let f=document.getElementById("faction").value;
+ let m=document.getElementById("map").value;
+ let list=bosses.filter(b=>(b.name+" "+b.map).toLowerCase().includes(q)&&(f==="All"||b.faction===f)&&(m==="All"||b.map===m));
+ document.getElementById("bossList").innerHTML=list.map(b=>{
+  let k=kills.find(x=>x.type==="boss"&&x.id===b.id);
+  let w=windowFor(b.name);
+  let timer=k?timerText(k.time,w[0],w[1]):"Awaiting kill report";
+  return `<div class="card"><h3>${b.name}</h3>
+  <span class="tag">${b.faction}</span><span class="tag">${b.map}</span>
+  <p class="small muted">Separate spawn entry ${b.spawn}</p>
+  <p class="timer">${timer}</p>
+  <p class="small muted">Respawn window: ${w[0]/60}–${w[1]/60} hours after defeat</p></div>`;
+ }).join("")||"<p>No matching bosses.</p>";
+}
+function renderStones(){
+ document.getElementById("stoneList").innerHTML=stones.map(s=>{
+  let k=stoneKills[s];
+  return `<div class="card"><h3>${s}</h3><span class="tag">Shared across all factions</span>
+  <p class="timer">${k?timerText(k,180,180):"Awaiting kill report"}</p>
+  <p class="small muted">Fixed 3-hour respawn after defeat</p></div>`;
+ }).join("");
+}
+function timerText(time,min,max){
+ let now=Date.now(),start=new Date(time).getTime();
+ let earliest=start+min*60000,latest=start+max*60000;
+ if(now>=latest)return "Latest expected time passed";
+ if(now<earliest)return "Earliest spawn in "+duration(earliest-now)+" • Latest in "+duration(latest-now);
+ return "Spawn window open • Latest in "+duration(latest-now);
+}
+function duration(ms){
+ let n=Math.max(0,Math.floor(ms/60000));
+ return Math.floor(n/60)+"h "+(n%60)+"m";
+}
+function updateTargets(){
+ let type=document.getElementById("targetType").value;
+ let target=document.getElementById("target");
+ target.innerHTML="";
+ let names=type==="stone"?stones:[...new Set(bosses.map(b=>b.name))];
+ names.forEach(n=>{let o=document.createElement("option");o.value=n;o.textContent=n;target.appendChild(o)});
+}
+function reportKill(){
+ let type=document.getElementById("targetType").value;
+ let name=document.getElementById("target").value;
+ let player=document.getElementById("player").value.trim();
+ if(!player){alert("Enter your in-game player name.");return}
+ let time=Date.now();
+ if(type==="stone"){
+  stoneKills[name]=time;
+ }else{
+  let faction=document.getElementById("reportFaction").value;
+  let options=bosses.filter(b=>b.name===name&&(b.faction==="Shared"||b.faction===faction));
+  if(!options.length){alert("No matching spawn found.");return}
+  let chosen=options.find(b=>!kills.some(k=>k.type==="boss"&&k.id===b.id))||options[0];
+  kills.push({type:"boss",id:chosen.id,name,player,faction,time});
+ }
+ document.getElementById("reportMessage").textContent="Preview report recorded on this device only. It is not shared with other players yet.";
+ renderBosses();renderStones();renderBoard();
+}
+function renderBoard(){
+ let type=document.getElementById("boardType").value;
+ let faction=document.getElementById("boardFaction").value;
+ let day=new Date().toLocaleDateString();
+ let filtered=kills.filter(k=>(faction==="All"||k.faction===faction)&&(type==="alltime"||new Date(k.time).toLocaleDateString()===day));
+ let scores={};
+ filtered.forEach(k=>scores[k.player]=(scores[k.player]||0)+1);
+ let rows=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+ document.getElementById("boardResults").innerHTML=rows.length?
+ "<ol>"+rows.map(x=>`<li>${escapeHtml(x[0])} — ${x[1]} kills</li>`).join("")+"</ol>":
+ "<p>No preview kill reports for this leaderboard yet.</p>";
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function saveZone(){
+ let z=document.getElementById("zone").value;
+ localStorage.setItem("vortexZone",z);
+ document.getElementById("zoneMessage").textContent="Preview setting saved on this device: "+z+". Shared server setting will require Supabase integration.";
+}
+function init(){
+ let maps=[...new Set(bosses.map(b=>b.map))].sort();
+ maps.forEach(m=>{let o=document.createElement("option");o.value=m;o.textContent=m;document.getElementById("map").appendChild(o)});
+ document.getElementById("zone").value=localStorage.getItem("vortexZone")||"UTC";
+ updateTargets();renderBosses();renderStones();renderBoard();
+}
+init();
+</script>
 </body>
 </html>
