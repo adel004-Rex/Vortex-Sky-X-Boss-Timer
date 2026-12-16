@@ -324,8 +324,13 @@ if (data.session) {
 })();
 
 function updateLogin(session) {
-  document.getElementById("loginStatus").textContent =
-    session ? "Logged in" : "Not logged in";
+  const status = document.getElementById("loginStatus");
+
+  if (!session) {
+    status.textContent = "Not logged in";
+  } else if (!status.textContent.startsWith("Logged in •")) {
+    status.textContent = "Logged in";
+  }
 
   document.getElementById("logoutBtn").style.display =
     session ? "inline-block" : "none";
