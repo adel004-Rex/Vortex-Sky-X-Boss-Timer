@@ -615,7 +615,7 @@ document.getElementById("loginStatus").textContent =
   .on(
     "postgres_changes",
     {
-      event: "INSERT",
+      event: "*",
       schema: "public",
       table: "boss_kills"
     },
@@ -626,7 +626,7 @@ document.getElementById("loginStatus").textContent =
   .on(
     "postgres_changes",
     {
-      event: "INSERT",
+      event: "*",
       schema: "public",
       table: "stone_kills"
     },
