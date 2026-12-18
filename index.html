@@ -391,6 +391,24 @@ if (killError) {
     bossName: k.bosses?.name || "Unknown boss"
   }));
 }
+ const { data: stoneData, error: stoneError } = await supabaseClient
+  .from("stone_kills")
+  .select("stone_name, killed_at")
+  .order("killed_at", { ascending: false });
+
+if (stoneError) {
+  console.error("Stone loading error:", stoneError.message);
+} else {
+  stoneKills = {};
+
+  (stoneData || []).forEach(s => {
+    if (!stoneKills[s.stone_name]) {
+      stoneKills[s.stone_name] = new Date(s.killed_at).getTime();
+    }
+  });
+
+  renderStones();
+}
 renderBosses();
 
 document.getElementById("loginStatus").textContent =
