@@ -256,7 +256,11 @@ async function reportKill(){
       });
 
     if (error) {
-      alert("Stone report failed: " + error.message);
+      alert(
+  error.message.includes("already been reported")
+    ? "This stone was already reported. Its current respawn timer is still active."
+    : "Stone report failed: " + error.message
+);
       return;
     }
 
