@@ -404,7 +404,7 @@ function renderBoard(){
  let day = new Date().toISOString().slice(0, 10);
 
  let filtered=kills.filter(k=>
-  (faction==="All"||k.faction===faction) &&
+ (faction==="All"||(k.factions || [k.faction]).includes(faction)) &&
   (type==="alltime"||new Date(k.time).toISOString().slice(0,10)===day)
  );
 
@@ -482,6 +482,22 @@ reportMapSelect.innerHTML = '<option value="">Select Map</option>';
     reportMapSelect.appendChild(option);
   });
   });
+ const { data: factionData, error: factionError } = await supabaseClient
+  .from("player_factions")
+  .select("player_id, faction");
+
+if (factionError) {
+  console.error("Faction memberships loading error:", factionError.message);
+}
+
+const playerFactions = {};
+
+(factionData || []).forEach(f => {
+  if (!playerFactions[f.player_id]) {
+    playerFactions[f.player_id] = [];
+  }
+  playerFactions[f.player_id].push(f.faction);
+});
 const { data: killData, error: killError } = await supabaseClient
   .from("boss_kills")
   .select(`
@@ -497,17 +513,20 @@ const { data: killData, error: killError } = await supabaseClient
 if (killError) {
   console.error("Kill history loading error:", killError.message);
 } else {
-  kills = (killData || []).map(k => ({
-    type: "boss",
-    id: k.boss_id,
-    time: new Date(k.killed_at).getTime(),
-    playerId: k.player_id,
-    player: k.profiles?.display_name ||
-            k.profiles?.discord_username ||
-            "Unknown player",
-    faction: k.bosses?.faction || "Unknown",
-    bossName: k.bosses?.name || "Unknown boss"
-  }));
+ kills = (killData || []).map(k => ({
+  type: "boss",
+  id: k.boss_id,
+  time: new Date(k.killed_at).getTime(),
+  playerId: k.player_id,
+  player: k.profiles?.display_name ||
+          k.profiles?.discord_username ||
+          "Unknown player",
+  faction: k.bosses?.faction || "Unknown",
+  factions: k.bosses?.faction === "Shared"
+    ? (playerFactions[k.player_id] || [])
+    : [k.bosses?.faction || "Unknown"],
+  bossName: k.bosses?.name || "Unknown boss"
+}));
 }
  const { data: stoneData, error: stoneError } = await supabaseClient
   .from("stone_kills")
