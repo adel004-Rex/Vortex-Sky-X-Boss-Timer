@@ -309,31 +309,30 @@ async function reportKill(){
   const name = document.getElementById("target").value;
 
   // Faction stone reporting
-  if (type === "stone") {
-    const { error } = await supabaseClient
-      .from("stone_kills")
-      .insert({
-        stone_name: name,
-        player_id: user.id
-      });
+ if (type === "stone") {
+  const { error } = await supabaseClient
+    .from("stone_kills")
+    .insert({
+      stone_name: name,
+      player_id: user.id
+    });
 
-    if (error) {
-      alert(
-  error.message.includes("already been reported")
-    ? "This stone was already reported. Its current respawn timer is still active."
-    : "Stone report failed: " + error.message
-);
-      return;
-    }
-
-    stoneKills[name] = Date.now();
-    renderStones();
-
-    document.getElementById("reportMessage").textContent =
-      "Faction stone kill report successfully shared with the database!";
-
+  if (error) {
+    alert(
+      error.message.includes("already been reported")
+        ? "This stone was already reported. Its current respawn timer is still active."
+        : "Stone report failed: " + error.message
+    );
     return;
   }
+
+  await loadBossRecords();
+
+  document.getElementById("reportMessage").textContent =
+    "Faction stone kill report successfully shared with the database!";
+
+  return;
+}
 
   // Regular boss reporting
   const faction = document.getElementById("reportFaction").value;
