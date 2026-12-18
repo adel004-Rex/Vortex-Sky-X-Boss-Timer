@@ -286,9 +286,31 @@ async function reportKill(){
     return;
   }
 
-  const chosen = options.find(b =>
-    !kills.some(k => k.id === b.id)
-  ) || options[0];
+ 
+const now = Date.now();
+
+const chosen = options
+  .map(b => {
+    const lastKill = kills
+      .filter(k => k.type === "boss" && k.id === b.id)
+      .sort((a, b) => b.time - a.time)[0];
+
+    const nextAvailable = lastKill
+      ? lastKill.time + (b.min || 0) * 60000
+      : 0;
+
+    return { boss: b, nextAvailable };
+  })
+  .sort((a, b) => a.nextAvailable - b.nextAvailable)[0].boss;
+
+const lastKill = kills
+  .filter(k => k.type === "boss" && k.id === chosen.id)
+  .sort((a, b) => b.time - a.time)[0];
+
+if (lastKill && lastKill.time + (chosen.min || 0) * 60000 > now) {
+  alert("No boss spawn has reached its minimum respawn time yet.");
+  return;
+}
 
   const { error } = await supabaseClient
     .from("boss_kills")
