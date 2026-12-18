@@ -397,18 +397,32 @@ if (lastKill && lastKill.time + (chosen.min || 0) * 60000 > now) {
   await loadBossRecords();
 }
 
+
 function renderBoard(){
  let type=document.getElementById("boardType").value;
  let faction=document.getElementById("boardFaction").value;
- let day=new Date().toLocaleDateString();
- let filtered=kills.filter(k=>(faction==="All"||k.faction===faction)&&(type==="alltime"||new Date(k.time).toLocaleDateString()===day));
+ let day = new Date().toISOString().slice(0, 10);
+
+ let filtered=kills.filter(k=>
+  (faction==="All"||k.faction===faction) &&
+  (type==="alltime"||new Date(k.time).toISOString().slice(0,10)===day)
+ );
+
  let scores={};
- filtered.forEach(k=>scores[k.player]=(scores[k.player]||0)+1);
- let rows=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+
+ filtered.forEach(k=>{
+  let id=k.playerId || k.player;
+  if(!scores[id]) scores[id]={name:k.player,count:0};
+  scores[id].count++;
+ });
+
+ let rows=Object.values(scores).sort((a,b)=>b.count-a.count);
+
  document.getElementById("boardResults").innerHTML=rows.length?
- "<ol>"+rows.map(x=>`<li>${escapeHtml(x[0])} — ${x[1]} kills</li>`).join("")+"</ol>":
- "<p>No preview kill reports for this leaderboard yet.</p>";
+  "<ol>"+rows.map(x=>`<li>${escapeHtml(x.name)} — ${x.count} kills</li>`).join("")+"</ol>":
+  "<p>No preview kill reports for this leaderboard yet.</p>";
 }
+
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function saveZone(){
  let z=document.getElementById("zone").value;
