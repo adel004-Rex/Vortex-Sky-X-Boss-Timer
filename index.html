@@ -412,14 +412,28 @@ function renderBoard(){
 
  filtered.forEach(k=>{
   let id=k.playerId || k.player;
-  if(!scores[id]) scores[id]={name:k.player,count:0};
+
+  if(!scores[id]){
+    scores[id]={
+      name:k.player,
+      count:0,
+      factions:new Set()
+    };
+  }
+
   scores[id].count++;
- });
+
+  (k.playerFactions || []).forEach(f=>{
+    if(f && f !== "Shared" && f !== "Unknown"){
+      scores[id].factions.add(f);
+    }
+  });
+});
 
  let rows=Object.values(scores).sort((a,b)=>b.count-a.count);
 
  document.getElementById("boardResults").innerHTML=rows.length?
-  "<ol>"+rows.map(x=>`<li>${escapeHtml(x.name)} — ${x.count} kills</li>`).join("")+"</ol>":
+  "<ol>"+rows.map(x=>`<li>${escapeHtml(x.name)}${type==="alltime" && faction==="All" ? " — "+escapeHtml([...x.factions].join(" / ")) : ""} — ${x.count} kills</li>`).join("")+"</ol>":
   "<p>No preview kill reports for this leaderboard yet.</p>";
 }
 
@@ -522,9 +536,10 @@ if (killError) {
           k.profiles?.discord_username ||
           "Unknown player",
   faction: k.bosses?.faction || "Unknown",
-  factions: k.bosses?.faction === "Shared"
-    ? (playerFactions[k.player_id] || [])
-    : [k.bosses?.faction || "Unknown"],
+factions: k.bosses?.faction === "Shared"
+  ? (playerFactions[k.player_id] || [])
+  : [k.bosses?.faction || "Unknown"],
+playerFactions: playerFactions[k.player_id] || [],
   bossName: k.bosses?.name || "Unknown boss"
 }));
 }
