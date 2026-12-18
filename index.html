@@ -598,7 +598,10 @@ renderBosses();
 
 document.getElementById("loginStatus").textContent =
   "Logged in • " + data.length + " boss spawns loaded";
-}let supabaseClient = null;
+}
+ 
+ let supabaseClient = null;
+ let countdownInterval = null;
 
 (async function connectSupabase() {
   try {
@@ -607,18 +610,53 @@ document.getElementById("loginStatus").textContent =
     );
 
     supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
+   supabaseClient
+  .channel("boss-tracker-live-updates")
+  .on(
+    "postgres_changes",
+    {
+      event: "INSERT",
+      schema: "public",
+      table: "boss_kills"
+    },
+    () => {
+      loadBossRecords();
+    }
+  )
+  .on(
+    "postgres_changes",
+    {
+      event: "INSERT",
+      schema: "public",
+      table: "stone_kills"
+    },
+    () => {
+      loadBossRecords();
+    }
+  )
+  .subscribe();
 
     const { data } = await supabaseClient.auth.getSession();
     updateLogin(data.session);
 if (data.session) {
   await loadBossRecords();
+
+  if (!countdownInterval) {
+    countdownInterval = setInterval(updateCountdowns, 1000);
+  }
 }
     supabaseClient.auth.onAuthStateChange((_event, session) => {
   updateLogin(session);
 
  if (session) {
     loadBossRecords();
-    setInterval(updateCountdowns, 1000);
+
+    if (!countdownInterval) {
+      countdownInterval = setInterval(updateCountdowns, 1000);
+    }
+} else if (countdownInterval) {
+    clearInterval(countdownInterval);
+    countdownInterval = null;
 }
 });
   } catch (error) {
