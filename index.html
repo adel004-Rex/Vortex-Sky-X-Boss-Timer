@@ -94,6 +94,10 @@ footer{text-align:center;color:var(--muted);padding:25px}
 <select id="targetType" onchange="updateTargets()"><option value="boss">Boss</option><option value="stone">Faction Stone</option></select>
 <label>Boss or Stone</label><select id="target"></select>
 <label>Faction</label><select id="reportFaction"><option>Fujin</option><option>Guanyin</option><option>Jinong</option></select>
+ <label>Map</label>
+<select id="reportMap">
+  <option value="">Select Map</option>
+</select>
 <label>In-game player name</label><input id="player" placeholder="Player name">
 <button onclick="reportKill()">Record Preview Kill</button>
 <p id="reportMessage" class="muted small"></p>
@@ -275,11 +279,16 @@ async function reportKill(){
 
   // Regular boss reporting
   const faction = document.getElementById("reportFaction").value;
-
-  const options = bosses.filter(b =>
-    b.name === name &&
-    (b.faction === "Shared" || b.faction === faction)
-  );
+  const map = document.getElementById("reportMap").value;
+ if (!map) {
+  alert("Please select a map for the boss report.");
+  return;
+}
+ const options = bosses.filter(b =>
+  b.name === name &&
+  (b.faction === "Shared" || b.faction === faction) &&
+  b.map === map
+);
 
   if (!options.length) {
     alert("No matching boss spawn found.");
@@ -389,6 +398,17 @@ mapSelect.innerHTML = '<option>All</option>';
     option.value = m;
     option.textContent = m;
     mapSelect.appendChild(option);
+   const reportMapSelect = document.getElementById("reportMap");
+reportMapSelect.innerHTML = '<option value="">Select Map</option>';
+
+[...new Set(bosses.map(b => b.map))]
+  .sort()
+  .forEach(m => {
+    const option = document.createElement("option");
+    option.value = m;
+    option.textContent = m;
+    reportMapSelect.appendChild(option);
+  });
   });
 const { data: killData, error: killError } = await supabaseClient
   .from("boss_kills")
