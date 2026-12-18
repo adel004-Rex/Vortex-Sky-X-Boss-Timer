@@ -267,9 +267,16 @@ function updateTargets(){
    }
 
    let selectedBoss = target.value;
-   let maps = [...new Set(
-     bosses.filter(b => b.name === selectedBoss).map(b => b.map)
-   )].sort();
+let selectedFaction = document.getElementById("reportFaction").value;
+
+let maps = [...new Set(
+  bosses
+    .filter(b =>
+      b.name === selectedBoss &&
+      (b.faction === selectedFaction || b.faction === "Shared")
+    )
+    .map(b => b.map)
+)].sort();
 
    reportMap.innerHTML = "";
 
@@ -301,6 +308,7 @@ function updateTargets(){
 
  updateReportMap();
  target.onchange = updateReportMap;
+ document.getElementById("reportFaction").onchange = updateReportMap;
  reportMap.onchange = () => {};
 }
 
@@ -585,6 +593,7 @@ if (stoneError) {
 
   renderStones();
 }
+ updateTargets();
 renderBosses();
 
 document.getElementById("loginStatus").textContent =
