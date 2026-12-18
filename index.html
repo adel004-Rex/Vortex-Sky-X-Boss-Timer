@@ -216,7 +216,8 @@ function updateTargets(){
  let names=type==="stone"?stones:[...new Set(bosses.map(b=>b.name))];
  names.forEach(n=>{let o=document.createElement("option");o.value=n;o.textContent=n;target.appendChild(o)});
 }
- async function reportKill(){
+
+async function reportKill(){
   if (!supabaseClient) {
     alert("Database is still connecting.");
     return;
@@ -245,11 +246,30 @@ function updateTargets(){
   const type = document.getElementById("targetType").value;
   const name = document.getElementById("target").value;
 
+  // Faction stone reporting
   if (type === "stone") {
-    alert("Faction stone reporting will be connected separately.");
+    const { error } = await supabaseClient
+      .from("stone_kills")
+      .insert({
+        stone_name: name,
+        player_id: user.id
+      });
+
+    if (error) {
+      alert("Stone report failed: " + error.message);
+      return;
+    }
+
+    stoneKills[name] = Date.now();
+    renderStones();
+
+    document.getElementById("reportMessage").textContent =
+      "Faction stone kill report successfully shared with the database!";
+
     return;
   }
 
+  // Regular boss reporting
   const faction = document.getElementById("reportFaction").value;
 
   const options = bosses.filter(b =>
@@ -283,6 +303,7 @@ function updateTargets(){
 
   await loadBossRecords();
 }
+
 function renderBoard(){
  let type=document.getElementById("boardType").value;
  let faction=document.getElementById("boardFaction").value;
