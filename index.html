@@ -214,11 +214,67 @@ function duration(ms){
  return Math.floor(n/60)+"h "+(n%60)+"m";
 }
 function updateTargets(){
- let type=document.getElementById("targetType").value;
- let target=document.getElementById("target");
- target.innerHTML="";
- let names=type==="stone"?stones:[...new Set(bosses.map(b=>b.name))];
- names.forEach(n=>{let o=document.createElement("option");o.value=n;o.textContent=n;target.appendChild(o)});
+ let type = document.getElementById("targetType").value;
+ let target = document.getElementById("target");
+ let reportMap = document.getElementById("reportMap");
+ let mapLabel = reportMap.previousElementSibling;
+
+ target.innerHTML = "";
+
+ let names = type === "stone"
+   ? stones
+   : [...new Set(bosses.map(b => b.name))];
+
+ names.forEach(n => {
+   let o = document.createElement("option");
+   o.value = n;
+   o.textContent = n;
+   target.appendChild(o);
+ });
+
+ function updateReportMap(){
+   if(type === "stone"){
+     reportMap.style.display = "none";
+     mapLabel.style.display = "none";
+     return;
+   }
+
+   let selectedBoss = target.value;
+   let maps = [...new Set(
+     bosses.filter(b => b.name === selectedBoss).map(b => b.map)
+   )].sort();
+
+   reportMap.innerHTML = "";
+
+   if(maps.length <= 1){
+     reportMap.style.display = "none";
+     mapLabel.style.display = "none";
+     if(maps.length === 1){
+       let option = document.createElement("option");
+       option.value = maps[0];
+       option.textContent = maps[0];
+       reportMap.appendChild(option);
+     }
+   } else {
+     reportMap.style.display = "";
+     mapLabel.style.display = "";
+     let placeholder = document.createElement("option");
+     placeholder.value = "";
+     placeholder.textContent = "Select Map";
+     reportMap.appendChild(placeholder);
+
+     maps.forEach(m => {
+       let option = document.createElement("option");
+       option.value = m;
+       option.textContent = m;
+       reportMap.appendChild(option);
+     });
+   }
+ }
+
+ updateReportMap();
+ target.onchange = updateReportMap;
+ reportMap.onchange = () => {};
 }
 
 async function reportKill(){
