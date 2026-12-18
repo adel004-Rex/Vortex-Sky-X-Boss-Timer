@@ -184,7 +184,9 @@ function renderBosses(){
  let m=document.getElementById("map").value;
  let list=bosses.filter(b=>(b.name+" "+b.map).toLowerCase().includes(q)&&(f==="All"||b.faction===f)&&(m==="All"||b.map===m));
  document.getElementById("bossList").innerHTML=list.map(b=>{
-  let k=kills.find(x=>x.type==="boss"&&x.id===b.id);
+  let k=kills
+  .filter(x=>x.type==="boss"&&x.id===b.id)
+  .sort((a,b)=>b.time-a.time)[0];
   let w=windowFor(b.name);
   let timer=k?timerText(k.time,w[0],w[1]):"Awaiting kill report";
   return `<div class="card"><h3>${b.name}</h3>
