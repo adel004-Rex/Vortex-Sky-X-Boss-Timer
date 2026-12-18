@@ -207,7 +207,7 @@ function renderStones(){
 function timerText(time,min,max){
  let now=Date.now(),start=new Date(time).getTime();
  let earliest=start+min*60000,latest=start+max*60000;
- if(now>=latest)return "Latest expected time passed";
+if(now>=latest)return "READY";
  if(now<earliest)return "Earliest spawn in "+duration(earliest-now)+" • Latest in "+duration(latest-now);
  return "Spawn window open • Latest in "+duration(latest-now);
 }
