@@ -536,31 +536,83 @@ function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;","
   }
 
   results.innerHTML = `
-    <table>
-      <thead>
+   const bossIds = [
+  ...new Set(
+    data.flatMap(log => [
+      log.old_data?.boss_id,
+      log.new_data?.boss_id
+    ]).filter(Boolean)
+  )
+];
+
+const bossNames = {};
+
+if (bossIds.length) {
+  const { data: bosses } = await supabaseClient
+    .from("bosses")
+    .select("id, name")
+    .in("id", bossIds);
+
+  (bosses || []).forEach(boss => {
+    bossNames[boss.id] = boss.name;
+  });
+}
+
+function reportDetails(log) {
+  const oldData = log.old_data || {};
+  const newData = log.new_data || {};
+  const record = newData.id ? newData : oldData;
+
+  const name = log.table_name === "stone_kills"
+    ? record.stone_name || "Unknown Stone"
+    : bossNames[record.boss_id] || "Unknown Boss";
+
+  const oldTime = oldData.killed_at
+    ? new Date(oldData.killed_at).toLocaleString()
+    : "";
+
+  const newTime = newData.killed_at
+    ? new Date(newData.killed_at).toLocaleString()
+    : "";
+
+  let details = name;
+
+  if (log.operation === "INSERT") {
+    details += " — Reported: " + newTime;
+  } else if (log.operation === "UPDATE") {
+    details += " — Changed from: " + oldTime +
+      " to: " + newTime;
+  } else if (log.operation === "DELETE") {
+    details += " — Deleted report from: " + oldTime;
+  }
+
+  return escapeHtml(details);
+}
+
+results.innerHTML = `
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Report</th>
+        <th>Action</th>
+        <th>Player</th>
+        <th>Details</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${data.map(log => `
         <tr>
-          <th>Date</th>
-          <th>Report</th>
-          <th>Action</th>
-          <th>Player</th>
-          <th>Original Data</th>
-          <th>New Data</th>
+          <td>${escapeHtml(new Date(log.changed_at).toLocaleString())}</td>
+          <td>${escapeHtml(log.table_name)}</td>
+          <td>${escapeHtml(log.operation)}</td>
+          <td>${escapeHtml(log.actor_display_name || log.actor_discord_username || "Unknown")}</td>
+          <td>${reportDetails(log)}</td>
         </tr>
-      </thead>
-      <tbody>
-        ${data.map(log => `
-          <tr>
-            <td>${escapeHtml(log.changed_at)}</td>
-            <td>${escapeHtml(log.table_name)}</td>
-            <td>${escapeHtml(log.operation)}</td>
-            <td>${escapeHtml(log.actor_display_name || log.actor_discord_username || "Unknown")}</td>
-            <td><pre>${escapeHtml(JSON.stringify(log.old_data, null, 2))}</pre></td>
-            <td><pre>${escapeHtml(JSON.stringify(log.new_data, null, 2))}</pre></td>
-          </tr>
-        `).join("")}
-      </tbody>
-    </table>
-  `;
+      `).join("")}
+    </tbody>
+  </table>
+`;
 
   status.textContent = "Showing " + data.length + " audit records.";
 }
