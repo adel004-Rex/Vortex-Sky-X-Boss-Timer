@@ -358,7 +358,7 @@ async function reportKill(){
     );
     return;
   }
-
+localStorage.removeItem(REPORT_DRAFT_KEY);
   await loadBossRecords();
 
   document.getElementById("reportMessage").textContent =
@@ -425,7 +425,7 @@ if (lastKill && lastKill.time + (chosen.min || 0) * 60000 > now) {
 
   document.getElementById("reportMessage").textContent =
     "Kill report successfully shared with the database!";
-
+localStorage.removeItem(REPORT_DRAFT_KEY);
   await loadBossRecords();
 }
 
