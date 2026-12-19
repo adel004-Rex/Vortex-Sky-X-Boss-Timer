@@ -535,8 +535,7 @@ function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;","
     return;
   }
 
-  results.innerHTML = `
-   const bossIds = [
+const bossIds = [
   ...new Set(
     data.flatMap(log => [
       log.old_data?.boss_id,
