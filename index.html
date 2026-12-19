@@ -475,6 +475,50 @@ function saveZone(){
  localStorage.setItem("vortexZone",z);
  document.getElementById("zoneMessage").textContent="Preview setting saved on this device: "+z+". Shared server setting will require Supabase integration.";
 }
+ const REPORT_DRAFT_KEY = "vortexReportDraft";
+
+function saveReportDraft() {
+  const draft = {
+    type: document.getElementById("targetType").value,
+    target: document.getElementById("target").value,
+    faction: document.getElementById("reportFaction").value,
+    map: document.getElementById("reportMap").value,
+    player: document.getElementById("player").value
+  };
+
+  localStorage.setItem(REPORT_DRAFT_KEY, JSON.stringify(draft));
+}
+
+function restoreReportDraft() {
+  const saved = localStorage.getItem(REPORT_DRAFT_KEY);
+  if (!saved) return;
+
+  try {
+    const draft = JSON.parse(saved);
+
+    document.getElementById("targetType").value = draft.type || "boss";
+    document.getElementById("reportFaction").value = draft.faction || "Fujin";
+
+    updateTargets();
+
+    const target = document.getElementById("target");
+    target.value = draft.target || "";
+
+    target.dispatchEvent(new Event("change"));
+
+    document.getElementById("reportMap").value = draft.map || "";
+    document.getElementById("player").value = draft.player || "";
+  } catch (error) {
+    console.error("Report draft restoration error:", error);
+  }
+}
+
+["targetType", "target", "reportFaction", "reportMap", "player"]
+  .forEach(id => {
+    const field = document.getElementById(id);
+    field.addEventListener("change", saveReportDraft);
+    field.addEventListener("input", saveReportDraft);
+  });
 function init(){
  let maps=[...new Set(bosses.map(b=>b.map))].sort();
  maps.forEach(m=>{let o=document.createElement("option");o.value=m;o.textContent=m;document.getElementById("map").appendChild(o)});
