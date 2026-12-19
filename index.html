@@ -445,10 +445,14 @@ if (lastKill && lastKill.time + (chosen.min || 0) * 60000 > now) {
       player_id: user.id
     });
 
-  if (error) {
-    alert("Report failed: " + error.message);
-    return;
-  }
+ if (error) {
+  alert(
+    error.message.includes("already been reported")
+      ? "This boss spawn was recently reported. Please wait until its minimum respawn time has passed before reporting it again."
+      : "Boss report failed: " + error.message
+  );
+  return;
+}
 
   document.getElementById("reportMessage").textContent =
     "Kill report successfully shared with the database!";
