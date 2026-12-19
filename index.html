@@ -127,6 +127,23 @@ footer{text-align:center;color:var(--muted);padding:25px}
 <h3>Database Connection</h3>
 <p class="muted">Supabase still needs to be connected for shared timers, account login, verified reports, admin controls, and permanent leaderboard records.</p>
 </div>
+ <div class="panel">
+  <h3>Report Audit History</h3>
+  <p class="muted">
+    Review boss and faction stone report submissions,
+    corrections, and deletions.
+  </p>
+
+  <button onclick="loadAuditHistory()">
+    Refresh Audit History
+  </button>
+
+  <p id="auditStatus" class="muted small">
+    Audit history has not been loaded.
+  </p>
+
+  <div id="auditResults"></div>
+</div>
 </section>
 </main>
 <footer>Vortex Sky X • Twelve Sky 1</footer>
