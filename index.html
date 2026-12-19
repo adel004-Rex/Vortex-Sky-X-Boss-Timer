@@ -210,6 +210,7 @@ function renderBosses(){
   <span class="tag">${b.faction}</span><span class="tag">${b.map}</span>
   <p class="small muted">Separate spawn entry ${b.spawn}</p>
  <p class="timer boss-timer" data-boss-id="${b.id}">${timer}</p>
+ <p class="small muted">Last reported by: ${k ? escapeHtml(k.player) : "No report yet"}</p>
   <p class="small muted">Respawn window: ${w[0]/60}–${w[1]/60} hours after defeat</p></div>`;
  }).join("")||"<p>No matching bosses.</p>";
 }
