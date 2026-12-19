@@ -487,6 +487,83 @@ function renderBoard(){
 }
 
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+ async function loadAuditHistory() {
+  const status = document.getElementById("auditStatus");
+  const results = document.getElementById("auditResults");
+
+  if (!supabaseClient) {
+    status.textContent = "Database is still connecting.";
+    return;
+  }
+
+  status.textContent = "Loading audit history...";
+  results.innerHTML = "";
+
+  const { data: authData } = await supabaseClient.auth.getUser();
+  const user = authData.user;
+
+  if (!user) {
+    status.textContent = "Please log in first.";
+    return;
+  }
+
+  const { data: profile, error: profileError } =
+    await supabaseClient
+      .from("profiles")
+      .select("is_admin")
+      .eq("id", user.id)
+      .single();
+
+  if (profileError || !profile || !profile.is_admin) {
+    status.textContent = "Administrator access required.";
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("report_audit_logs")
+    .select("*")
+    .order("changed_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    status.textContent = "Could not load audit history: " + error.message;
+    return;
+  }
+
+  if (!data.length) {
+    status.textContent = "No audit records found.";
+    return;
+  }
+
+  results.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Report</th>
+          <th>Action</th>
+          <th>Player</th>
+          <th>Original Data</th>
+          <th>New Data</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${data.map(log => `
+          <tr>
+            <td>${escapeHtml(log.changed_at)}</td>
+            <td>${escapeHtml(log.table_name)}</td>
+            <td>${escapeHtml(log.operation)}</td>
+            <td>${escapeHtml(log.actor_display_name || log.actor_discord_username || "Unknown")}</td>
+            <td><pre>${escapeHtml(JSON.stringify(log.old_data, null, 2))}</pre></td>
+            <td><pre>${escapeHtml(JSON.stringify(log.new_data, null, 2))}</pre></td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+  `;
+
+  status.textContent = "Showing " + data.length + " audit records.";
+}
 function saveZone(){
  let z=document.getElementById("zone").value;
  localStorage.setItem("vortexZone",z);
