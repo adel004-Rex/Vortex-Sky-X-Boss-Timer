@@ -385,17 +385,27 @@ localStorage.removeItem(REPORT_DRAFT_KEY);
 }
 
   // Regular boss reporting
-  const faction = document.getElementById("reportFaction").value;
-  const map = document.getElementById("reportMap").value;
- if (!map) {
+ const faction = document.getElementById("reportFaction").value;
+
+const matchingBosses = bosses.filter(b =>
+  b.name === name &&
+  (b.faction === "Shared" || b.faction === faction)
+);
+
+const availableMaps = [
+  ...new Set(matchingBosses.map(b => b.map).filter(Boolean))
+];
+
+const map = availableMaps.length === 1
+  ? availableMaps[0]
+  : document.getElementById("reportMap").value;
+
+if (!map) {
   alert("Please select a map for the boss report.");
   return;
 }
- const options = bosses.filter(b =>
-  b.name === name &&
-  (b.faction === "Shared" || b.faction === faction) &&
-  b.map === map
-);
+
+const options = matchingBosses.filter(b => b.map === map);
 
   if (!options.length) {
     alert("No matching boss spawn found.");
