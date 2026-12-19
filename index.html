@@ -508,6 +508,7 @@ function restoreReportDraft() {
 
     document.getElementById("reportMap").value = draft.map || "";
     document.getElementById("player").value = draft.player || "";
+   saveReportDraft();
   } catch (error) {
     console.error("Report draft restoration error:", error);
   }
