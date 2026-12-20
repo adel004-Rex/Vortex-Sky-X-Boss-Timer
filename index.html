@@ -186,6 +186,7 @@ entries.forEach(([name,map,faction,count])=>{
 const stones=["Y Stone","Fujin Stone","Guanyin Stone","Jinong Stone"];
 let kills=[];
 let stoneKills={};
+let stoneKillPlayers = {};
 function tab(id){
  document.querySelectorAll("main section").forEach(x=>x.classList.remove("active"));
  document.getElementById(id).classList.add("active");
@@ -219,7 +220,8 @@ function renderStones(){
   let k=stoneKills[s];
   return `<div class="card"><h3>${s}</h3><span class="tag">Shared across all factions</span>
   <p class="timer stone-timer" data-stone-name="${s}">${k?timerText(k,180,180):"Awaiting kill report"}</p>
-  <p class="small muted">Fixed 3-hour respawn after defeat</p></div>`;
+ <p class="small muted">Fixed 3-hour respawn after defeat</p>
+<p class="small muted">Last reported by: ${escapeHtml(stoneKillPlayers[s] || "Unknown player")}</p>
  }).join("");
 }
 function timerText(time,min,max){
@@ -757,7 +759,7 @@ const { data: killData, error: killError } = await supabaseClient
     player_id,
     killed_at,
     bosses(name, faction),
-    profiles(display_name, discord_username)
+   profiles(character_name, display_name, discord_username)
   `)
   .order("killed_at", { ascending: false });
 
@@ -769,9 +771,10 @@ if (killError) {
   id: k.boss_id,
   time: new Date(k.killed_at).getTime(),
   playerId: k.player_id,
-  player: k.profiles?.display_name ||
-          k.profiles?.discord_username ||
-          "Unknown player",
+ player: k.profiles?.character_name ||
+        k.profiles?.display_name ||
+        k.profiles?.discord_username ||
+        "Unknown player",
   faction: k.bosses?.faction || "Unknown",
 factions: k.bosses?.faction === "Shared"
   ? (playerFactions[k.player_id] || [])
@@ -782,19 +785,31 @@ playerFactions: playerFactions[k.player_id] || [],
 }
  const { data: stoneData, error: stoneError } = await supabaseClient
   .from("stone_kills")
-  .select("stone_name, killed_at")
+  .select(`
+  stone_name,
+  player_id,
+  killed_at,
+  profiles(character_name, display_name, discord_username)
+`)
   .order("killed_at", { ascending: false });
 
 if (stoneError) {
   console.error("Stone loading error:", stoneError.message);
 } else {
   stoneKills = {};
+stoneKillPlayers = {};
 
-  (stoneData || []).forEach(s => {
-    if (!stoneKills[s.stone_name]) {
-      stoneKills[s.stone_name] = new Date(s.killed_at).getTime();
-    }
-  });
+(stoneData || []).forEach(s => {
+  if (!stoneKills[s.stone_name]) {
+    stoneKills[s.stone_name] = new Date(s.killed_at).getTime();
+
+    stoneKillPlayers[s.stone_name] =
+      s.profiles?.character_name ||
+      s.profiles?.display_name ||
+      s.profiles?.discord_username ||
+      "Unknown player";
+  }
+});
 
   renderStones();
 }
