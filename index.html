@@ -47,6 +47,7 @@ footer{text-align:center;color:var(--muted);padding:25px}
 <button onclick="tab('stones')">Faction Stones</button>
 <button onclick="tab('boards')">Leaderboards</button>
 <button onclick="tab('reports')">Report a Kill</button>
+<button onclick="tab('profile')">My Profile</button>
 <button onclick="tab('admin')">Admin Settings</button>
 </nav>
 <main>
@@ -145,6 +146,31 @@ footer{text-align:center;color:var(--muted);padding:25px}
   <div id="auditResults"></div>
 </div>
 </section>
+
+<section id="profile">
+  <h2>My Profile</h2>
+
+  <div class="panel">
+    <h3>In-Game Character Name</h3>
+    <p class="muted">
+      Enter the character name you use in Vortex Sky X.
+      This name will appear on boss and faction stone reports.
+    </p>
+
+    <label for="characterName">Character Name</label>
+    <input
+      type="text"
+      id="characterName"
+      placeholder="Enter your in-game character name"
+      maxlength="24"
+    >
+
+    <button onclick="saveCharacterName()">Save Character Name</button>
+
+    <p id="characterNameMessage" class="small muted"></p>
+  </div>
+</section>
+
 </main>
 <footer>Vortex Sky X • Twelve Sky 1</footer>
 
@@ -190,7 +216,9 @@ let stoneKillPlayers = {};
 function tab(id){
  document.querySelectorAll("main section").forEach(x=>x.classList.remove("active"));
  document.getElementById(id).classList.add("active");
+
  if(id==="boards")renderBoard();
+ if(id==="profile")loadCharacterName();
 }
 function windowFor(name){
  if(name==="Dark Azrael")return [90,240];
@@ -638,6 +666,98 @@ function saveZone(){
  localStorage.setItem("vortexZone",z);
  document.getElementById("zoneMessage").textContent="Preview setting saved on this device: "+z+". Shared server setting will require Supabase integration.";
 }
+ async function saveCharacterName() {
+  const message = document.getElementById("characterNameMessage");
+  const characterName = document.getElementById("characterName").value.trim();
+
+  if (!supabaseClient) {
+    message.textContent = "Database connection is not ready.";
+    return;
+  }
+
+  if (!characterName) {
+    message.textContent = "Please enter your in-game character name.";
+    return;
+  }
+
+  if (characterName.length > 24) {
+    message.textContent = "Character name cannot exceed 24 characters.";
+    return;
+  }
+
+  const { data: { user }, error: userError } =
+    await supabaseClient.auth.getUser();
+
+  if (userError || !user) {
+    message.textContent = "Please log in before saving your character name.";
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .update({ character_name: characterName })
+    .eq("id", user.id)
+    .select("character_name")
+    .single();
+
+  if (error || !data) {
+    message.textContent = "Could not save character name: " +
+      (error?.message || "Profile not found.");
+    return;
+  }
+
+  message.textContent = "Character name saved successfully: " +
+    data.character_name;
+}
+ async function loadCharacterName() {
+  const message = document.getElementById("characterNameMessage");
+
+  const { data: { user }, error: userError } =
+    await supabaseClient.auth.getUser();
+
+  if (userError || !user) {
+    message.textContent = "Please log in to view your profile.";
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("character_name")
+    .eq("id", user.id)
+    .single();
+
+  if (error || !data) {
+    message.textContent = "Could not load your character name.";
+    return;
+  }
+
+  document.getElementById("characterName").value =
+    data.character_name || "";
+
+  message.textContent = data.character_name
+    ? "Your saved character name: " + data.character_name
+    : "Please enter your in-game character name.";
+}
+ async function checkCharacterName(userId) {
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("character_name")
+    .eq("id", userId)
+    .single();
+
+  if (error) {
+    console.error("Character name check failed:", error.message);
+    return;
+  }
+
+  if (!data.character_name || !data.character_name.trim()) {
+    tab("profile");
+
+    document.getElementById("characterNameMessage").textContent =
+      "Welcome! Please enter your in-game character name to get started.";
+  }
+}
+ 
  const REPORT_DRAFT_KEY = "vortexReportDraft";
 
 function saveReportDraft() {
@@ -867,19 +987,24 @@ if (data.session) {
     countdownInterval = setInterval(updateCountdowns, 1000);
   }
 }
-    supabaseClient.auth.onAuthStateChange((_event, session) => {
+   supabaseClient.auth.onAuthStateChange((event, session) => {
   updateLogin(session);
 
- if (session) {
+  if (session) {
     loadBossRecords();
 
     if (!countdownInterval) {
       countdownInterval = setInterval(updateCountdowns, 1000);
     }
-} else if (countdownInterval) {
+
+   if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
+  setTimeout(() => checkCharacterName(session.user.id), 0);
+}
+
+  } else if (countdownInterval) {
     clearInterval(countdownInterval);
     countdownInterval = null;
-}
+  }
 });
   } catch (error) {
     console.error("Supabase connection:", error);
