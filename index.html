@@ -220,9 +220,10 @@ function renderStones(){
   let k=stoneKills[s];
   return `<div class="card"><h3>${s}</h3><span class="tag">Shared across all factions</span>
   <p class="timer stone-timer" data-stone-name="${s}">${k?timerText(k,180,180):"Awaiting kill report"}</p>
- <p class="small muted">Fixed 3-hour respawn after defeat</p>
+<p class="small muted">Fixed 3-hour respawn after defeat</p>
 <p class="small muted">Last reported by: ${escapeHtml(stoneKillPlayers[s] || "Unknown player")}</p>
- }).join("");
+</div>`;
+}).join("");
 }
 function timerText(time,min,max){
  let now=Date.now(),start=new Date(time).getTime();
