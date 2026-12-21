@@ -213,12 +213,59 @@ const stones=["Y Stone","Fujin Stone","Guanyin Stone","Jinong Stone"];
 let kills=[];
 let stoneKills={};
 let stoneKillPlayers = {};
-function tab(id){
- document.querySelectorAll("main section").forEach(x=>x.classList.remove("active"));
- document.getElementById(id).classList.add("active");
+async function tab(id) {
+  if (id === "admin") {
+    const { data: { user }, error: userError } =
+      await supabaseClient.auth.getUser();
 
- if(id==="boards")renderBoard();
- if(id==="profile")loadCharacterName();
+    if (userError || !user) {
+      alert("Please log in first.");
+      return;
+    }
+
+    const { data: profile, error: profileError } =
+      await supabaseClient
+        .from("profiles")
+        .select("is_admin")
+        .eq("id", user.id)
+        .single();
+
+    if (profileError || !profile) {
+      alert("Could not verify account permissions.");
+      return;
+    }
+
+    let hasModeratorAccess = false;
+
+    if (!profile.is_admin) {
+      const { data: assignments, error: moderatorError } =
+        await supabaseClient
+          .from("faction_moderators")
+          .select("id")
+          .eq("player_id", user.id)
+          .limit(1);
+
+      if (moderatorError) {
+        alert("Could not verify moderator permissions.");
+        return;
+      }
+
+      hasModeratorAccess = assignments.length > 0;
+    }
+
+    if (!profile.is_admin && !hasModeratorAccess) {
+      alert("Administrator or moderator access required.");
+      return;
+    }
+  }
+
+  document.querySelectorAll("main section")
+    .forEach(x => x.classList.remove("active"));
+
+  document.getElementById(id).classList.add("active");
+
+  if (id === "boards") renderBoard();
+  if (id === "profile") loadCharacterName();
 }
 function windowFor(name){
  if(name==="Dark Azrael")return [90,240];
@@ -560,8 +607,31 @@ function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;","
       .eq("id", user.id)
       .single();
 
-  if (profileError || !profile || !profile.is_admin) {
-    status.textContent = "Administrator access required.";
+  if (profileError || !profile) {
+    status.textContent = "Could not verify account permissions.";
+    return;
+  }
+
+  let hasModeratorAccess = false;
+
+  if (!profile.is_admin) {
+    const { data: moderatorAssignments, error: moderatorError } =
+      await supabaseClient
+        .from("faction_moderators")
+        .select("id")
+        .eq("player_id", user.id)
+        .limit(1);
+
+    if (moderatorError) {
+      status.textContent = "Could not verify moderator permissions.";
+      return;
+    }
+
+    hasModeratorAccess = moderatorAssignments.length > 0;
+  }
+
+  if (!profile.is_admin && !hasModeratorAccess) {
+    status.textContent = "Administrator or moderator access required.";
     return;
   }
 
