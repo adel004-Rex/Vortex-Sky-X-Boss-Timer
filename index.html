@@ -40,6 +40,7 @@ footer{text-align:center;color:var(--muted);padding:25px}
 <button onclick="discordLogin()">Login with Discord</button>
 <button onclick="logout()" id="logoutBtn" style="display:none">Logout</button>
 <span id="loginStatus">Not logged in</span>
+<span id="bossLoadStatus"></span>
 </div>
 </header>
 <nav>
@@ -1231,7 +1232,8 @@ stoneKillPlayers = {};
 restoreReportDraft();
 renderBosses();
 
-console.log(data.length + " boss spawns loaded");
+document.getElementById("bossLoadStatus").textContent =
+  " • " + data.length + " boss spawns loaded";
 }
  
  let supabaseClient = null;
