@@ -187,7 +187,8 @@ footer{text-align:center;color:var(--muted);padding:25px}
     <h3>In-Game Character Name</h3>
     <p class="muted">
       Enter the character name you use in Vortex Sky X.
-      This name will appear on boss and faction stone reports.
+      Your name must be approved by a moderator before it becomes active.
+      Your current approved name will remain active until a new name is approved.
     </p>
 
     <label for="characterName">Character Name</label>
@@ -198,7 +199,7 @@ footer{text-align:center;color:var(--muted);padding:25px}
       maxlength="24"
     >
 
-    <button onclick="saveCharacterName()">Save Character Name</button>
+    <button onclick="saveCharacterName()">Submit Name Request</button>
 
     <p id="characterNameMessage" class="small muted"></p>
   </div>
@@ -954,7 +955,7 @@ function saveZone(){
  localStorage.setItem("vortexZone",z);
  document.getElementById("zoneMessage").textContent="Preview setting saved on this device: "+z+". Shared server setting will require Supabase integration.";
 }
- async function saveCharacterName() {
+async function saveCharacterName() {
   const message = document.getElementById("characterNameMessage");
   const characterName = document.getElementById("characterName").value.trim();
 
@@ -977,27 +978,27 @@ function saveZone(){
     await supabaseClient.auth.getUser();
 
   if (userError || !user) {
-    message.textContent = "Please log in before saving your character name.";
+    message.textContent = "Please log in before submitting a request.";
     return;
   }
 
-  const { data, error } = await supabaseClient
-    .from("profiles")
-    .update({ character_name: characterName })
-    .eq("id", user.id)
-    .select("character_name")
-    .single();
+  const { error } = await supabaseClient
+    .from("character_name_requests")
+    .insert({
+      player_id: user.id,
+      requested_name: characterName
+    });
 
-  if (error || !data) {
-    message.textContent = "Could not save character name: " +
-      (error?.message || "Profile not found.");
+  if (error) {
+    message.textContent =
+      "Could not submit request: " + error.message;
     return;
   }
 
-  message.textContent = "Character name saved successfully: " +
-    data.character_name;
+  message.textContent =
+    "Character name request submitted. Waiting for moderator approval.";
 }
- async function loadCharacterName() {
+async function loadCharacterName() {
   const message = document.getElementById("characterNameMessage");
 
   const { data: { user }, error: userError } =
@@ -1019,12 +1020,32 @@ function saveZone(){
     return;
   }
 
-  document.getElementById("characterName").value =
-    data.character_name || "";
+  document.getElementById("characterName").value = "";
 
-  message.textContent = data.character_name
-    ? "Your saved character name: " + data.character_name
-    : "Please enter your in-game character name.";
+  const { data: requests, error: requestError } =
+    await supabaseClient
+      .from("character_name_requests")
+      .select("requested_name, status")
+      .eq("player_id", user.id)
+      .eq("status", "pending")
+      .limit(1);
+
+  if (requestError) {
+    message.textContent = "Could not load your request status.";
+    return;
+  }
+
+  let statusMessage = data.character_name
+    ? "Your approved character name: " + data.character_name
+    : "You do not have an approved character name yet.";
+
+  if (requests && requests.length > 0) {
+    statusMessage +=
+      " Your request for " + requests[0].requested_name +
+      " is awaiting moderator approval.";
+  }
+
+  message.textContent = statusMessage;
 }
 async function checkCharacterName(userId) {
   const { data, error } = await supabaseClient
