@@ -928,7 +928,7 @@ results.innerHTML = `
       player_id,
       requested_name,
       created_at,
-      profiles(character_name, discord_username)
+      profiles!character_name_requests_player_id_fkey(character_name, discord_username)
     `)
     .eq("status", "pending")
     .order("created_at", { ascending: true });
