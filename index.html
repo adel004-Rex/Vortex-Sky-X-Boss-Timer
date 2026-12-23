@@ -1302,15 +1302,16 @@ if (data.session) {
 
 function updateLogin(session) {
   const status = document.getElementById("loginStatus");
+  const logoutButton = document.getElementById("logoutBtn");
 
   if (!session) {
     status.textContent = "Not logged in";
-  } else if (!status.textContent.startsWith("Logged in •")) {
-    status.textContent = "Logged in";
+    logoutButton.style.display = "none";
+    return;
   }
 
-  document.getElementById("logoutBtn").style.display =
-    session ? "inline-block" : "none";
+  status.textContent = "Logged in";
+  logoutButton.style.display = "inline-block";
 }
 
 async function discordLogin() {
