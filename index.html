@@ -176,7 +176,26 @@ footer{text-align:center;color:var(--muted);padding:25px}
     Reports have not been loaded.
   </p>
 
-  <div id="manageReportResults"></div>
+   <div id="manageReportResults"></div>
+</div>
+
+<div class="panel">
+  <h3>Character Name Approval</h3>
+  <p class="muted">
+    Review player requests for new or changed in-game character names.
+    Administrators can review all requests. Faction moderators can review
+    requests from players belonging to their assigned factions.
+  </p>
+
+  <button onclick="loadCharacterNameRequests()">
+    Load Pending Name Requests
+  </button>
+
+  <p id="nameRequestStatus" class="muted small">
+    Name requests have not been loaded.
+  </p>
+
+  <div id="nameRequestResults"></div>
 </div>
 </section>
 
@@ -879,8 +898,128 @@ results.innerHTML = `
       </tbody>
     </table>
   `;
-
   status.textContent = "Showing " + reports.length + " reports.";
+}
+
+ async function loadCharacterNameRequests() {
+  const status = document.getElementById("nameRequestStatus");
+  const results = document.getElementById("nameRequestResults");
+
+  if (!supabaseClient) {
+    status.textContent = "Database connection is not ready.";
+    return;
+  }
+
+  const { data: authData } = await supabaseClient.auth.getUser();
+  const user = authData.user;
+
+  if (!user) {
+    status.textContent = "Please log in first.";
+    return;
+  }
+
+  status.textContent = "Loading pending requests...";
+  results.innerHTML = "";
+
+  const { data: requests, error } = await supabaseClient
+    .from("character_name_requests")
+    .select(`
+      id,
+      player_id,
+      requested_name,
+      created_at,
+      profiles(character_name, discord_username)
+    `)
+    .eq("status", "pending")
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    status.textContent =
+      "Could not load requests: " + error.message;
+    return;
+  }
+
+  if (!requests || requests.length === 0) {
+    status.textContent = "No pending character-name requests.";
+    return;
+  }
+
+  results.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Player</th>
+          <th>Current Name</th>
+          <th>Requested Name</th>
+          <th>Submitted</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${requests.map(request => {
+          const player =
+            request.profiles?.discord_username ||
+            "Unknown player";
+
+          const currentName =
+            request.profiles?.character_name ||
+            "No approved name";
+
+          return `
+            <tr>
+              <td>${escapeHtml(player)}</td>
+              <td>${escapeHtml(currentName)}</td>
+              <td>${escapeHtml(request.requested_name)}</td>
+              <td>${escapeHtml(
+                new Date(request.created_at).toLocaleString()
+              )}</td>
+              <td>
+                <button onclick="reviewCharacterNameRequest('${request.id}', 'approved')">
+                  Approve
+                </button>
+                <button onclick="reviewCharacterNameRequest('${request.id}', 'rejected')">
+                  Reject
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join("")}
+      </tbody>
+    </table>
+  `;
+
+  status.textContent =
+    "Showing " + requests.length + " pending requests.";
+}
+ async function reviewCharacterNameRequest(requestId, decision) {
+  const status = document.getElementById("nameRequestStatus");
+
+  const action = decision === "approved" ? "approve" : "reject";
+
+  if (!confirm("Are you sure you want to " + action + " this character-name request?")) {
+    return;
+  }
+
+  status.textContent = "Processing request...";
+
+  const { data, error } = await supabaseClient.rpc(
+    "review_character_name_request",
+    {
+      request_id: requestId,
+      decision: decision,
+      moderator_note: null
+    }
+  );
+
+  if (error) {
+    status.textContent =
+      "Could not process request: " + error.message;
+    return;
+  }
+
+  status.textContent = data;
+
+  await loadCharacterNameRequests();
 }
  async function editManagedReport(type, reportId) {
   const table = type === "boss" ? "boss_kills" : "stone_kills";
