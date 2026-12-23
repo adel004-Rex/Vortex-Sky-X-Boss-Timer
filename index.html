@@ -1025,7 +1025,7 @@ function saveZone(){
     ? "Your saved character name: " + data.character_name
     : "Please enter your in-game character name.";
 }
- async function checkCharacterName(userId) {
+async function checkCharacterName(userId) {
   const { data, error } = await supabaseClient
     .from("profiles")
     .select("character_name")
@@ -1037,7 +1037,13 @@ function saveZone(){
     return;
   }
 
-  if (!data.character_name || !data.character_name.trim()) {
+  if (data.character_name && data.character_name.trim()) {
+    document.getElementById("loginStatus").textContent =
+      "Logged in as " + data.character_name.trim();
+  } else {
+    document.getElementById("loginStatus").textContent =
+      "Logged in";
+
     tab("profile");
 
     document.getElementById("characterNameMessage").textContent =
