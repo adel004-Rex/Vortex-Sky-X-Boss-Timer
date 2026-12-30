@@ -106,97 +106,71 @@ footer{text-align:center;color:var(--muted);padding:25px}
 </div>
 </section>
 
-<section id="admin">
-<h2>Admin Settings</h2>
-<div class="panel">
-<h3>Daily Reset Time Zone</h3>
-<p class="muted">The actual game server time zone is not yet confirmed. Select it when verified.</p>
-<label>Server time zone</label>
-<select id="zone">
-<option value="UTC">UTC - Unconfirmed</option>
-<option value="Europe/Berlin">Europe/Berlin</option>
-<option value="Europe/London">Europe/London</option>
-<option value="Europe/Paris">Europe/Paris</option>
-<option value="Europe/Helsinki">Europe/Helsinki</option>
-<option value="Europe/Rome">Europe/Rome</option>
-<option value="Europe/Istanbul">Europe/Istanbul</option>
-</select>
-<p class="muted small">Europe-based time zones automatically account for daylight saving changes.</p>
-<button onclick="saveZone()">Save Preview Setting</button>
-<p id="zoneMessage" class="small muted"></p>
-</div>
-<div class="panel">
-<h3>Database Connection</h3>
-<p class="muted">Supabase still needs to be connected for shared timers, account login, verified reports, admin controls, and permanent leaderboard records.</p>
-</div>
- <div class="panel">
-  <h3>Report Audit History</h3>
-  <p class="muted">
-    Review boss and faction stone report submissions,
-    corrections, and deletions.
-  </p>
 
-  <button onclick="loadAuditHistory()">
-    Refresh Audit History
-  </button>
+<section id="profile">
+  <h2>My Profile</h2>
 
-  <p id="auditStatus" class="muted small">
-    Audit history has not been loaded.
-  </p>
+  <div class="panel">
+    <h3>In-Game Character Name</h3>
+    <p class="muted">
+      Enter the character name you use in Vortex Sky X.
+      Your name must be approved by a moderator before it becomes active.
+      Your current approved name will remain active until a new name is approved.
+    </p>
 
-  <div id="auditResults"></div>
-</div>
- <div class="panel">
-  <h3>Report Management</h3>
-  <p class="muted">
-    Review and manage boss and faction stone reports.
-    Administrators can manage all reports. Faction moderators
-    can manage reports for their assigned factions and Shared.
-  </p>
+    <label for="characterName">Character Name</label>
+    <input
+      type="text"
+      id="characterName"
+      placeholder="Enter your in-game character name"
+      maxlength="24"
+    >
 
-  <label for="manageReportType">Report type</label>
-  <select id="manageReportType">
-    <option value="boss">Boss Reports</option>
-    <option value="stone">Stone Reports</option>
-  </select>
+    <button onclick="saveCharacterName()">Submit Name Request</button>
 
-  <label for="manageReportFaction">Faction</label>
-  <select id="manageReportFaction">
-    <option value="All">All Factions</option>
-    <option value="Fujin">Fujin</option>
-    <option value="Guanyin">Guanyin</option>
-    <option value="Jinong">Jinong</option>
-  </select>
+    <p id="characterNameMessage" class="small muted"></p>
+  </div>
 
-  <button onclick="loadManagedReports()">
-    Load Reports
-  </button>
+  <div class="panel">
+    <h3>Faction Membership</h3>
 
-  <p id="manageReportStatus" class="muted small">
-    Reports have not been loaded.
-  </p>
+    <p class="muted">
+      Select every faction you wish to join. Each request must be
+      approved by a moderator assigned to that faction or an administrator.
+      Pending requests do not grant access to faction bosses.
+    </p>
 
-   <div id="manageReportResults"></div>
-</div>
+    <label>
+      <input type="checkbox" id="factionFujin" value="Fujin">
+      Fujin
+    </label>
 
-<div class="panel">
-  <h3>Character Name Approval</h3>
-  <p class="muted">
-    Review player requests for new or changed in-game character names.
-    Administrators can review all requests. Faction moderators can review
-    requests from players belonging to their assigned factions.
-  </p>
+    <label>
+      <input type="checkbox" id="factionGuanyin" value="Guanyin">
+      Guanyin
+    </label>
 
-  <button onclick="loadCharacterNameRequests()">
-    Load Pending Name Requests
-  </button>
+    <label>
+      <input type="checkbox" id="factionJinong" value="Jinong">
+      Jinong
+    </label>
 
-  <p id="nameRequestStatus" class="muted small">
-    Name requests have not been loaded.
-  </p>
+    <button onclick="submitFactionRequests()">
+      Submit Faction Requests
+    </button>
 
-  <div id="nameRequestResults"></div>
-</div>
+    <p id="factionRequestMessage" class="small muted"></p>
+
+    <h4>My Faction Memberships</h4>
+    <div id="myFactionMemberships">
+      Membership information has not been loaded.
+    </div>
+
+    <h4>My Faction Requests</h4>
+    <div id="myFactionRequests">
+      Request information has not been loaded.
+    </div>
+  </div>
 </section>
 
 <section id="profile">
