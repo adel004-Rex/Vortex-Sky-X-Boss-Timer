@@ -141,17 +141,17 @@ footer{text-align:center;color:var(--muted);padding:25px}
     </p>
 
     <label>
-      <input type="checkbox" id="factionFujin" value="Fujin">
+    <input type="checkbox" id="factionFujin" name="factionRequest" value="Fujin">
       Fujin
     </label>
 
     <label>
-      <input type="checkbox" id="factionGuanyin" value="Guanyin">
+     <input type="checkbox" id="factionGuanyin" name="factionRequest" value="Guanyin">
       Guanyin
     </label>
 
     <label>
-      <input type="checkbox" id="factionJinong" value="Jinong">
+     <input type="checkbox" id="factionJinong" name="factionRequest" value="Jinong">
       Jinong
     </label>
 
@@ -172,32 +172,48 @@ footer{text-align:center;color:var(--muted);padding:25px}
     </div>
   </div>
 </section>
-
-<section id="profile">
-  <h2>My Profile</h2>
+<section id="admin">
+  <h2>Admin Settings</h2>
 
   <div class="panel">
-    <h3>In-Game Character Name</h3>
-    <p class="muted">
-      Enter the character name you use in Vortex Sky X.
-      Your name must be approved by a moderator before it becomes active.
-      Your current approved name will remain active until a new name is approved.
-    </p>
+    <h3>Character Name Approval</h3>
+    <p id="nameRequestStatus">Loading requests...</p>
+    <div id="nameRequestResults"></div>
+  </div>
 
-    <label for="characterName">Character Name</label>
-    <input
-      type="text"
-      id="characterName"
-      placeholder="Enter your in-game character name"
-      maxlength="24"
-    >
+  <div class="panel">
+    <h3>Faction Membership Requests</h3>
+    <p id="factionRequestAdminStatus">Faction requests will appear here.</p>
+    <div id="factionRequestAdminResults"></div>
+  </div>
 
-    <button onclick="saveCharacterName()">Submit Name Request</button>
+  <div class="panel">
+    <h3>Manage Reports</h3>
+    <label for="manageReportType">Report Type</label>
+    <select id="manageReportType">
+      <option value="boss">Boss Reports</option>
+      <option value="stone">Stone Reports</option>
+    </select>
 
-    <p id="characterNameMessage" class="small muted"></p>
+    <label for="manageReportFaction">Faction</label>
+    <select id="manageReportFaction">
+      <option value="All">All Factions</option>
+      <option value="Fujin">Fujin</option>
+      <option value="Guanyin">Guanyin</option>
+      <option value="Jinong">Jinong</option>
+      <option value="Shared">Shared</option>
+    </select>
+
+    <p id="manageReportStatus"></p>
+    <div id="manageReportResults"></div>
+  </div>
+
+  <div class="panel">
+    <h3>Audit History</h3>
+    <p id="auditStatus"></p>
+    <div id="auditResults"></div>
   </div>
 </section>
-
 </main>
 <footer>Vortex Sky X • Twelve Sky 1</footer>
 
@@ -292,7 +308,16 @@ async function tab(id) {
   document.getElementById(id).classList.add("active");
 
   if (id === "boards") renderBoard();
-  if (id === "profile") loadCharacterName();
+ if (id === "profile") {
+  loadCharacterName();
+  loadFactionMemberships();
+}
+ if (id === "admin") {
+  loadCharacterNameRequests();
+  loadFactionMembershipRequests();
+  loadManagedReports();
+  loadAuditHistory();
+}
 }
 function windowFor(name){
  if(name==="Dark Azrael")return [90,240];
@@ -995,6 +1020,90 @@ results.innerHTML = `
 
   await loadCharacterNameRequests();
 }
+ async function loadFactionMembershipRequests() {
+  const status = document.getElementById("factionRequestAdminStatus");
+  const results = document.getElementById("factionRequestAdminResults");
+
+  status.textContent = "Loading faction requests...";
+  results.innerHTML = "";
+
+  const { data: requests, error } = await supabaseClient
+    .from("faction_membership_requests")
+    .select("id, player_id, faction, created_at, profiles(character_name)")
+    .eq("status", "pending")
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    status.textContent = "Could not load faction requests: " + error.message;
+    return;
+  }
+
+  if (!requests || requests.length === 0) {
+    status.textContent = "There are no pending faction requests.";
+    return;
+  }
+
+  requests.forEach(request => {
+    const item = document.createElement("div");
+
+    const details = document.createElement("p");
+   const characterName = request.profiles?.character_name || "Unknown Player";
+
+details.textContent =
+  "Player: " + characterName +
+  " | Faction: " + request.faction +
+  " | Submitted: " + new Date(request.created_at).toLocaleString();
+
+    const approveButton = document.createElement("button");
+    approveButton.textContent = "Approve";
+    approveButton.onclick = () =>
+      reviewFactionMembershipRequest(request.id, "approved");
+
+    const rejectButton = document.createElement("button");
+    rejectButton.textContent = "Reject";
+    rejectButton.onclick = () =>
+      reviewFactionMembershipRequest(request.id, "rejected");
+
+    item.appendChild(details);
+    item.appendChild(approveButton);
+    item.appendChild(rejectButton);
+
+    results.appendChild(item);
+  });
+
+  status.textContent = requests.length + " pending faction request(s).";
+}
+
+async function reviewFactionMembershipRequest(requestId, decision) {
+  const status = document.getElementById("factionRequestAdminStatus");
+
+  const action = decision === "approved" ? "approve" : "reject";
+
+  if (!confirm("Are you sure you want to " + action + " this faction request?")) {
+    return;
+  }
+
+  status.textContent = "Processing faction request...";
+
+  const { data, error } = await supabaseClient.rpc(
+    "review_faction_membership_request",
+    {
+      request_id: requestId,
+      decision: decision,
+      moderator_note: null
+    }
+  );
+
+  if (error) {
+    status.textContent = "Could not process request: " + error.message;
+    return;
+  }
+
+  status.textContent = data;
+
+  await loadFactionMembershipRequests();
+}
+ 
  async function editManagedReport(type, reportId) {
   const table = type === "boss" ? "boss_kills" : "stone_kills";
 
@@ -1160,6 +1269,128 @@ async function loadCharacterName() {
 
   message.textContent = statusMessage;
 }
+
+ 
+async function loadFactionMemberships() {
+  const message = document.getElementById("factionRequestMessage");
+  const memberships = document.getElementById("myFactionMemberships");
+  const requestsDisplay = document.getElementById("myFactionRequests");
+
+  const factions = ["Fujin", "Guanyin", "Jinong"];
+
+  const { data: { user }, error: userError } =
+    await supabaseClient.auth.getUser();
+
+  if (userError || !user) {
+    message.textContent = "Please log in to view faction memberships.";
+    return;
+  }
+
+  const { data: approved, error: approvedError } =
+    await supabaseClient
+      .from("player_factions")
+      .select("faction")
+      .eq("player_id", user.id);
+
+  if (approvedError) {
+    message.textContent = "Could not load faction memberships.";
+    return;
+  }
+
+  const { data: requests, error: requestError } =
+    await supabaseClient
+      .from("faction_membership_requests")
+      .select("faction, status, created_at")
+      .eq("player_id", user.id)
+      .order("created_at", { ascending: false });
+
+  if (requestError) {
+    message.textContent = "Could not load faction requests.";
+    return;
+  }
+
+  const approvedFactions = (approved || []).map(f => f.faction);
+
+  memberships.textContent = approvedFactions.length
+    ? approvedFactions.join(", ")
+    : "No approved faction memberships.";
+
+  const pendingFactions = new Set(
+    (requests || [])
+      .filter(r => r.status === "pending")
+      .map(r => r.faction)
+  );
+
+  factions.forEach(faction => {
+    const checkbox = document.querySelector(
+      'input[name="factionRequest"][value="' + faction + '"]'
+    );
+
+    if (!checkbox) return;
+
+    checkbox.checked = false;
+
+    checkbox.disabled =
+      approvedFactions.includes(faction) ||
+      pendingFactions.has(faction);
+  });
+
+  requestsDisplay.innerHTML = "";
+
+  if (!requests || requests.length === 0) {
+    requestsDisplay.textContent = "No faction requests submitted.";
+  } else {
+    requests.forEach(request => {
+      const item = document.createElement("p");
+      item.textContent = request.faction + ": " + request.status;
+      requestsDisplay.appendChild(item);
+    });
+  }
+
+  message.textContent = "Faction information loaded.";
+}
+
+async function submitFactionRequests() {
+  const message = document.getElementById("factionRequestMessage");
+
+  const selected = Array.from(
+    document.querySelectorAll('input[name="factionRequest"]:checked')
+  ).map(checkbox => checkbox.value);
+
+  if (!selected.length) {
+    message.textContent = "Please select at least one available faction.";
+    return;
+  }
+
+  const { data: { user }, error: userError } =
+    await supabaseClient.auth.getUser();
+
+  if (userError || !user) {
+    message.textContent = "Please log in first.";
+    return;
+  }
+
+  message.textContent = "Submitting faction requests...";
+
+  const { error } = await supabaseClient
+    .from("faction_membership_requests")
+    .insert(
+      selected.map(faction => ({
+        player_id: user.id,
+        faction: faction
+      }))
+    );
+
+  if (error) {
+    message.textContent = "Could not submit requests: " + error.message;
+    return;
+  }
+
+  message.textContent = "Faction requests submitted successfully.";
+
+  await loadFactionMemberships();
+}
+
 async function checkCharacterName(userId) {
   const { data, error } = await supabaseClient
     .from("profiles")
