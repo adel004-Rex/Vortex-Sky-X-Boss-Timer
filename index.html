@@ -209,9 +209,17 @@ footer{text-align:center;color:var(--muted);padding:25px}
   </div>
 
   <div class="panel">
-    <h3>Audit History</h3>
-    <p id="auditStatus"></p>
-    <div id="auditResults"></div>
+   <h3>Audit History</h3>
+
+<label for="auditType">Report Type</label>
+<select id="auditType" onchange="loadAuditHistory()">
+  <option value="all">All Reports</option>
+  <option value="boss">Boss Reports</option>
+  <option value="stone">Stone Reports</option>
+</select>
+
+<p id="auditStatus"></p>
+<div id="auditResults"></div>
   </div>
 </section>
 </main>
@@ -687,11 +695,21 @@ function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;","
     return;
   }
 
-  const { data, error } = await supabaseClient
-    .from("report_audit_logs")
-    .select("*")
-    .order("changed_at", { ascending: false })
-    .limit(100);
+ const auditType = document.getElementById("auditType").value;
+
+let auditQuery = supabaseClient
+  .from("report_audit_logs")
+  .select("*");
+
+if (auditType === "boss") {
+  auditQuery = auditQuery.eq("table_name", "boss_kills");
+} else if (auditType === "stone") {
+  auditQuery = auditQuery.eq("table_name", "stone_kills");
+}
+
+const { data, error } = await auditQuery
+  .order("changed_at", { ascending: false })
+  .limit(100);
 
   if (error) {
     status.textContent = "Could not load audit history: " + error.message;
