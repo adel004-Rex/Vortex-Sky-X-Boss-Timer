@@ -190,13 +190,13 @@ footer{text-align:center;color:var(--muted);padding:25px}
   <div class="panel">
     <h3>Manage Reports</h3>
     <label for="manageReportType">Report Type</label>
-    <select id="manageReportType">
+   <select id="manageReportType" onchange="loadManagedReports()">
       <option value="boss">Boss Reports</option>
       <option value="stone">Stone Reports</option>
     </select>
 
     <label for="manageReportFaction">Faction</label>
-    <select id="manageReportFaction">
+    <select id="manageReportFaction" onchange="loadManagedReports()">
       <option value="All">All Factions</option>
       <option value="Fujin">Fujin</option>
       <option value="Guanyin">Guanyin</option>
@@ -842,12 +842,18 @@ results.innerHTML = `
 
   let reports = data || [];
 
-  if (type === "boss" && faction !== "All") {
+if (type === "boss" && faction !== "All") {
+  if (faction === "Shared") {
+    reports = reports.filter(report =>
+      report.bosses?.faction === "Shared"
+    );
+  } else {
     reports = reports.filter(report =>
       report.bosses?.faction === faction ||
       report.bosses?.faction === "Shared"
     );
   }
+}
 
   if (!reports.length) {
     status.textContent = "No reports found.";
