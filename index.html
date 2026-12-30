@@ -1029,7 +1029,7 @@ results.innerHTML = `
 
   const { data: requests, error } = await supabaseClient
     .from("faction_membership_requests")
-    .select("id, player_id, faction, created_at, profiles(character_name)")
+    .select("id, player_id, faction, created_at, profiles!faction_membership_requests_player_id_fkey(character_name)")
     .eq("status", "pending")
     .order("created_at", { ascending: true });
 
