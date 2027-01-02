@@ -129,6 +129,7 @@ footer{text-align:center;color:var(--muted);padding:25px}
     <button onclick="saveCharacterName()">Submit Name Request</button>
 
     <p id="characterNameMessage" class="small muted"></p>
+    <p id="discordUsernameDisplay" class="small muted"></p>
   </div>
 
   <div class="panel">
@@ -1271,7 +1272,7 @@ async function loadCharacterName() {
   const { data: requests, error: requestError } =
     await supabaseClient
       .from("character_name_requests")
-      .select("requested_name, status")
+      .select("character_name, discord_username")
       .eq("player_id", user.id)
       .eq("status", "pending")
       .limit(1);
@@ -1292,6 +1293,10 @@ async function loadCharacterName() {
   }
 
   message.textContent = statusMessage;
+ document.getElementById("discordUsernameDisplay").textContent =
+  data.discord_username
+    ? "Discord Username: " + data.discord_username
+    : "Discord username is not available.";
 }
 
  
