@@ -792,7 +792,10 @@ results.innerHTML = `
           <td>${escapeHtml(new Date(log.changed_at).toLocaleString())}</td>
           <td>${escapeHtml(log.table_name)}</td>
           <td>${escapeHtml(log.operation)}</td>
-          <td>${escapeHtml(log.actor_display_name || log.actor_discord_username || "Unknown")}</td>
+         <td>${escapeHtml(
+  (log.actor_display_name || "Unknown player") +
+  " (Discord: " + (log.actor_discord_username || "Unavailable") + ")"
+)}</td>
           <td>${reportDetails(log)}</td>
         </tr>
       `).join("")}
