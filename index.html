@@ -1060,7 +1060,7 @@ const player = characterName && discordUsername
 
   const { data: requests, error } = await supabaseClient
     .from("faction_membership_requests")
-    .select("id, player_id, faction, created_at, profiles!faction_membership_requests_player_id_fkey(character_name)")
+    .select("id, player_id, faction, created_at, profiles!faction_membership_requests_player_id_fkey(character_name, discord_username)")
     .eq("status", "pending")
     .order("created_at", { ascending: true });
 
@@ -1078,10 +1078,12 @@ const player = characterName && discordUsername
     const item = document.createElement("div");
 
     const details = document.createElement("p");
-   const characterName = request.profiles?.character_name || "Unknown Player";
+  const characterName = request.profiles?.character_name || "Unknown Player";
+const discordUsername = request.profiles?.discord_username || "Unavailable";
 
 details.textContent =
   "Player: " + characterName +
+  " (Discord: " + discordUsername + ")" +
   " | Faction: " + request.faction +
   " | Submitted: " + new Date(request.created_at).toLocaleString();
 
