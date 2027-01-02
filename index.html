@@ -1268,6 +1268,10 @@ async function loadCharacterName() {
   }
 
   document.getElementById("characterName").value = "";
+ document.getElementById("discordUsernameDisplay").textContent =
+  data.discord_username
+    ? "Discord Username: " + data.discord_username
+    : "Discord username is not available.";
 
   const { data: requests, error: requestError } =
     await supabaseClient
@@ -1277,10 +1281,11 @@ async function loadCharacterName() {
       .eq("status", "pending")
       .limit(1);
 
-  if (requestError) {
-    message.textContent = "Could not load your request status.";
-    return;
-  }
+if (requestError) {
+  message.textContent =
+    "Could not load your request status: " + requestError.message;
+  return;
+}
 
   let statusMessage = data.character_name
     ? "Your approved character name: " + data.character_name
@@ -1293,10 +1298,6 @@ async function loadCharacterName() {
   }
 
   message.textContent = statusMessage;
- document.getElementById("discordUsernameDisplay").textContent =
-  data.discord_username
-    ? "Discord Username: " + data.discord_username
-    : "Discord username is not available.";
 }
 
  
