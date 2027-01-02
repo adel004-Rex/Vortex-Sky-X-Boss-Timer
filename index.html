@@ -1111,10 +1111,52 @@ async function searchPlayerIdentity() {
     return;
   }
 
-  status.textContent =
-    "Found " + players.length + " matching player(s).";
+  const groupedPlayers = {};
 
-  // History will be loaded and displayed in the next step.
+  players.forEach(player => {
+    if (!groupedPlayers[player.player_id]) {
+      groupedPlayers[player.player_id] = {
+        ...player,
+        history: []
+      };
+    }
+
+    if (player.history_name) {
+      groupedPlayers[player.player_id].history.push({
+        name: player.history_name,
+        date: player.history_changed_at,
+        changedBy: player.history_changed_by
+      });
+    }
+  });
+
+  const matchingPlayers = Object.values(groupedPlayers);
+
+  status.textContent =
+    "Found " + matchingPlayers.length + " matching player(s).";
+
+  results.innerHTML = matchingPlayers.map(player => {
+    const historyDisplay = player.history.length
+      ? player.history.map(entry => `
+          <li>
+            <strong>${escapeHtml(entry.name)}</strong>
+            — ${entry.date
+              ? escapeHtml(new Date(entry.date).toLocaleString())
+              : "Date unavailable"}
+          </li>
+        `).join("")
+      : "<li>No previous character names recorded.</li>";
+
+    return `
+      <div class="panel">
+        <h4>${escapeHtml(player.character_name || "No character name")}</h4>
+        <p>Discord username: ${escapeHtml(player.discord_username || "Not available")}</p>
+        <p>Discord account ID: ${escapeHtml(player.discord_user_id || "Not available")}</p>
+        <strong>Character Name History</strong>
+        <ul>${historyDisplay}</ul>
+      </div>
+    `;
+  }).join("");
 }
  async function reviewCharacterNameRequest(requestId, decision) {
   const status = document.getElementById("nameRequestStatus");
