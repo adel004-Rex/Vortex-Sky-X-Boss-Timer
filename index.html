@@ -971,6 +971,25 @@ const player = characterName && discordUsername
       "Could not load requests: " + error.message;
     return;
   }
+    const { data: history, error: historyError } = await supabaseClient
+    .from("character_name_history")
+    .select("player_id, character_name, changed_at")
+    .order("changed_at", { ascending: false });
+
+  if (historyError) {
+    status.textContent =
+      "Could not load character-name history: " + historyError.message;
+    return;
+  }
+    const historyByPlayer = {};
+
+  (history || []).forEach(entry => {
+    if (!historyByPlayer[entry.player_id]) {
+      historyByPlayer[entry.player_id] = [];
+    }
+
+    historyByPlayer[entry.player_id].push(entry.character_name);
+  });
 
   if (!requests || requests.length === 0) {
     status.textContent = "No pending character-name requests.";
@@ -983,6 +1002,7 @@ const player = characterName && discordUsername
         <tr>
           <th>Player</th>
           <th>Current Name</th>
+          <th>Previous Names</th>
           <th>Requested Name</th>
           <th>Submitted</th>
           <th>Actions</th>
@@ -997,6 +1017,14 @@ const player = characterName && discordUsername
 const discordUsername =
   request.profiles?.discord_username ||
   "Unavailable";
+         
+const previousNames = [
+  ...new Set(historyByPlayer[request.player_id] || [])
+].filter(name => name !== request.profiles?.character_name);
+
+const previousNamesDisplay = previousNames.length
+  ? previousNames.join(", ")
+  : "No previous names";
 
 const currentName =
   request.profiles?.character_name ||
@@ -1006,6 +1034,7 @@ const currentName =
             <tr>
              <td>${escapeHtml(player)} (Discord: ${escapeHtml(discordUsername)})</td>
               <td>${escapeHtml(currentName)}</td>
+              <td>${escapeHtml(previousNamesDisplay)}</td>
               <td>${escapeHtml(request.requested_name)}</td>
               <td>${escapeHtml(
                 new Date(request.created_at).toLocaleString()
