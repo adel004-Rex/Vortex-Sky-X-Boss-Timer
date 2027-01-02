@@ -1258,7 +1258,7 @@ async function loadCharacterName() {
 
   const { data, error } = await supabaseClient
     .from("profiles")
-    .select("character_name")
+    .select("character_name, discord_username")
     .eq("id", user.id)
     .single();
 
@@ -1276,7 +1276,7 @@ async function loadCharacterName() {
   const { data: requests, error: requestError } =
     await supabaseClient
       .from("character_name_requests")
-      .select("character_name, discord_username")
+      .select("requested_name, status")
       .eq("player_id", user.id)
       .eq("status", "pending")
       .limit(1);
