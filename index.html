@@ -1021,7 +1021,7 @@ const discordUsername =
 const previousNames = [
   ...new Set(historyByPlayer[request.player_id] || [])
 ].filter(name => name !== request.profiles?.character_name);
-
+         
 const previousNamesDisplay = previousNames.length
   ? previousNames.join(", ")
   : "No previous names";
