@@ -181,6 +181,29 @@ footer{text-align:center;color:var(--muted);padding:25px}
     <p id="nameRequestStatus">Loading requests...</p>
     <div id="nameRequestResults"></div>
   </div>
+ 
+   <div class="panel">
+    <h3>Player Identity Lookup</h3>
+
+    <p class="muted">
+      Search players by current name, previous character name,
+      Discord username, or Discord account ID.
+    </p>
+
+    <label for="identitySearch">Search Player</label>
+    <input
+      type="text"
+      id="identitySearch"
+      placeholder="Enter a character name or Discord account"
+    >
+
+    <button onclick="searchPlayerIdentity()">
+      Search
+    </button>
+
+    <p id="identitySearchStatus" class="small muted"></p>
+    <div id="identitySearchResults"></div>
+  </div>
 
   <div class="panel">
     <h3>Faction Membership Requests</h3>
@@ -1056,6 +1079,42 @@ const currentName =
 
   status.textContent =
     "Showing " + requests.length + " pending requests.";
+}
+async function searchPlayerIdentity() {
+  const searchInput = document.getElementById("identitySearch");
+  const status = document.getElementById("identitySearchStatus");
+  const results = document.getElementById("identitySearchResults");
+
+  const searchTerm = searchInput.value.trim();
+
+  results.innerHTML = "";
+
+  if (!searchTerm) {
+    status.textContent = "Enter a name or Discord account to search.";
+    return;
+  }
+
+  status.textContent = "Searching players...";
+
+  const { data: players, error } = await supabaseClient
+    .rpc("search_player_identity", {
+      search_term: searchTerm
+    });
+
+  if (error) {
+    status.textContent = "Search failed: " + error.message;
+    return;
+  }
+
+  if (!players || players.length === 0) {
+    status.textContent = "No matching players found.";
+    return;
+  }
+
+  status.textContent =
+    "Found " + players.length + " matching player(s).";
+
+  // History will be loaded and displayed in the next step.
 }
  async function reviewCharacterNameRequest(requestId, decision) {
   const status = document.getElementById("nameRequestStatus");
