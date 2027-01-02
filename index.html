@@ -987,17 +987,21 @@ const player = characterName && discordUsername
       </thead>
       <tbody>
         ${requests.map(request => {
-          const player =
-            request.profiles?.discord_username ||
-            "Unknown player";
+         const player =
+  request.profiles?.character_name ||
+  "Unknown player";
 
-          const currentName =
-            request.profiles?.character_name ||
-            "No approved name";
+const discordUsername =
+  request.profiles?.discord_username ||
+  "Unavailable";
+
+const currentName =
+  request.profiles?.character_name ||
+  "No approved name";
 
           return `
             <tr>
-              <td>${escapeHtml(player)}</td>
+             <td>${escapeHtml(player)} (Discord: ${escapeHtml(discordUsername)})</td>
               <td>${escapeHtml(currentName)}</td>
               <td>${escapeHtml(request.requested_name)}</td>
               <td>${escapeHtml(
