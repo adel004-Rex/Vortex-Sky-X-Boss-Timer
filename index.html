@@ -892,11 +892,17 @@ if (type === "boss" && faction !== "All") {
       </thead>
       <tbody>
         ${reports.map(report => {
-          const player =
-            report.profiles?.character_name ||
-            report.profiles?.display_name ||
-            report.profiles?.discord_username ||
-            "Unknown player";
+         const characterName =
+  report.profiles?.character_name ||
+  report.profiles?.display_name ||
+  "";
+
+const discordUsername =
+  report.profiles?.discord_username || "";
+
+const player = characterName && discordUsername
+  ? `${characterName} (Discord: ${discordUsername})`
+  : characterName || discordUsername || "Unknown player";
 
           const name = type === "boss"
             ? report.bosses?.name || "Unknown boss"
